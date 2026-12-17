@@ -135,10 +135,12 @@ jobs:
             libsecret-1-dev libjsoncpp-dev libsecret-tools gnome-keyring dbus-x11 \
             xvfb xauth libegl1 libgles2 libgl1-mesa-dri
 
-      - name: NSIS (Windows)
+      # unzip braucht flutter-action zum Auspacken des SDK; nicht jedes
+      # Windows-Image bringt es mit.
+      - name: NSIS und unzip (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: choco install nsis -y --no-progress
+        run: choco install nsis unzip -y --no-progress
 
       # Flutter 3.50.0 bringt Dart 3.14 mit; beide Pakete verlangen Dart ^3.13.2
       # und Flutter >=3.50.0 (pubspec.yaml, fenster/pubspec.yaml).
