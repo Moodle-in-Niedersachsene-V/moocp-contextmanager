@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'app.dart';
 import 'fehler.dart';
 import 'ort.dart';
+import 'pfad.dart';
 import 'schreibauftrag.dart';
 import 'speicher.dart';
 
@@ -185,7 +186,7 @@ class Ausstand {
 
 /// Der Ausgang der Wiederholung eines Vorgangs im Ausstand.
 enum WiederholungAusgang {
-  /// Geschrieben und zurückgelesen; der Vorgang ist aus dem Ausstand entfernt.
+  /// Durch Lesen als gespeichert bestätigt; aus dem Ausstand entfernt.
   geschrieben,
 
   /// Die Datei hat sich seit dem Zurückstellen geändert oder ist da: nichts geschrieben.
@@ -223,7 +224,8 @@ class Wiederholung {
 
 /// Wiederholt die Vorgänge im Ausstand der Reihe nach (E2). Jeder
 /// Vorgang geht durch dieselbe Stand-Prüfung wie ein neues Schreiben und wird
-/// vor dem Schreiben erneut freigegeben. Ein Konflikt hält nur den einen Vorgang
+/// vor dem Schreiben erneut freigegeben. Bytegleich vorhandene Neuanlagen werden
+/// ohne Schreiben als gespeichert bestätigt. Ein Konflikt hält nur den einen Vorgang
 /// an; ein nicht erreichbarer Ort hält die Wiederholung an. Ein Vorgang für einen
 /// anderen Ort wird nie geschrieben, nur gemeldet.
 Future<List<Wiederholung>> wiederholeAusstand({
@@ -272,13 +274,49 @@ Future<List<Wiederholung>> wiederholeAusstand({
       break;
     }
     try {
+      if (a.version == null) {
+        final vorhanden = await speicher.holeInhalt(a.pfad);
+        if (vorhanden != null) {
+          final erwartet = utf8.encode(a.inhalt);
+          final gleich =
+              vorhanden.bytes.length == erwartet.length &&
+              Iterable<int>.generate(erwartet.length)
+                  .every((i) => vorhanden.bytes[i] == erwartet[i]);
+          if (gleich) {
+            await ausstand.entferne(vorgang);
+            ergebnisse.add(
+              Wiederholung(
+                vorgang,
+                WiederholungAusgang.geschrieben,
+                'already saved and verified (version: ${vorhanden.version}); '
+                'nothing was written.',
+              ),
+            );
+          } else {
+            ergebnisse.add(
+              Wiederholung(
+                vorgang,
+                WiederholungAusgang.konflikt,
+                "'${a.pfad}' already exists with different content. Kept as pending; "
+                'nothing was written or appended. Ask the teacher to resolve the '
+                'pending write in moocp.',
+              ),
+            );
+          }
+          continue;
+        }
+      }
       await speicher.pruefeStand(a.pfad, erwartet: a.version);
     } on KontextKonflikt catch (f) {
       ergebnisse.add(
         Wiederholung(
           vorgang,
           WiederholungAusgang.konflikt,
-          '${f.meldung} Kept as pending; nothing was overwritten.',
+          istJournalPfad(a.pfad)
+              ? 'The journal target conflicts with the pending write. Kept as pending; '
+                    'nothing was written or appended. Ask the teacher to resolve the '
+                    'pending write in moocp.'
+              : '${f.meldung} Kept as pending; nothing was overwritten.',
         ),
       );
       continue;
@@ -365,7 +403,11 @@ Future<List<Wiederholung>> wiederholeAusstand({
         Wiederholung(
           vorgang,
           WiederholungAusgang.konflikt,
-          '${f.meldung} Kept as pending; nothing was overwritten.',
+          istJournalPfad(a.pfad)
+              ? 'The journal target conflicts with the pending write. Kept as pending; '
+                    'nothing was written or appended. Ask the teacher to resolve the '
+                    'pending write in moocp.'
+              : '${f.meldung} Kept as pending; nothing was overwritten.',
         ),
       );
     } on KontextFehler catch (f) {

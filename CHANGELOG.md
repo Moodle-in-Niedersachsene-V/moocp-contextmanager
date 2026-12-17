@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Behoben: Bereits bytegleich gespeicherte Schreibvorgänge verschwinden bei der Wiederholung aus dem Ausstand, ohne erneut zu schreiben. Abweichende Dateien bleiben unverändert; für Journale wird kein Ersetzen mehr empfohlen.
+
 ## 0.1.1
 
 - Neu: Das Plugin läuft unter Windows (x64), mit Einstellungsfenster. Ein Installer `context_setup_<Version>.exe` legt es ohne Administratorrechte in moocp ab; das Passwort eines WebDAV-Servers liegt in der Anmeldeinformationsverwaltung von Windows.

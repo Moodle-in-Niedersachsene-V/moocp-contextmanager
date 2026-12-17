@@ -83,6 +83,118 @@ void _tests(Ortsart art) {
     if (version != null) 'version': version,
   };
 
+  test(
+    'byte-identical existing target settles without writing or approval',
+    () async {
+      final p = await laufendesPlugin();
+      await ortAusfallen();
+      await p.werkzeug(
+        'context_write',
+        schreiben(pfadArg: 'plan.md', inhalt: 'Grüße\n', art: 'plan_change'),
+      );
+      await ortWiederherstellen();
+      final ziel = File(datei('plan.md'));
+      await ziel.writeAsString('Grüße\n');
+      final vorher = await ziel.stat();
+
+      final text = PluginProzess.text(
+        await p.werkzeug('context_start', {'wiederholen': true}),
+      );
+
+      expect(text, contains('already saved and verified'));
+      expect(ausstandDateien(), isEmpty);
+      expect(p.app.freigaben, isEmpty);
+      expect((await ziel.stat()).modified, vorher.modified);
+      expect(await ziel.readAsString(), 'Grüße\n');
+      expect(
+        p.webdav?.protokoll.where((r) => r.startsWith('PUT ')) ?? [],
+        isEmpty,
+      );
+    },
+  );
+
+  for (final journal in [false, true]) {
+    for (final identisch in [false, true]) {
+      test(
+        'existing ${journal ? "journal" : "file"} with '
+        '${identisch ? "identical" : "differing"} bytes never appends twice',
+        () async {
+          final p = await laufendesPlugin();
+          final zielPfad = journal ? 'journal/2026-11-17.md' : 'notes.md';
+          await ortAusfallen();
+          await p.werkzeug(
+            'context_append',
+            schreiben(
+              pfadArg: zielPfad,
+              inhalt: 'Grüße\n',
+              art: journal ? 'journal' : 'new_file',
+            ),
+          );
+          await ortWiederherstellen();
+          final ziel = File(datei(zielPfad));
+          await ziel.parent.create(recursive: true);
+          final bytes = utf8.encode(identisch ? 'Grüße\n' : 'Grüße\r\n');
+          await ziel.writeAsBytes(bytes);
+          final vorher = (await ziel.stat()).modified;
+          for (var i = 0; i < 2; i++) {
+            final text = PluginProzess.text(
+              await p.werkzeug('context_start', {'wiederholen': true}),
+            );
+            expect(text, isNot(contains('replace')));
+            if (identisch) {
+              expect(
+                text,
+                contains(
+                  i == 0 ? 'already saved and verified' : 'nothing pending',
+                ),
+              );
+              expect(ausstandDateien(), isEmpty);
+            } else {
+              expect(text, contains('Kept as pending'));
+              expect(ausstandDateien(), hasLength(1));
+            }
+            expect(await ziel.readAsBytes(), bytes);
+            expect((await ziel.stat()).modified, vorher);
+          }
+          expect(p.app.freigaben, isEmpty);
+          expect(
+            p.webdav?.protokoll.where((r) => r.startsWith('PUT ')) ?? [],
+            isEmpty,
+          );
+        },
+      );
+    }
+  }
+
+  test(
+    'journal created during approval stays pending without replacement advice',
+    () async {
+      final p = await laufendesPlugin(stufe: 'alle');
+      await ortAusfallen();
+      await p.werkzeug(
+        'context_append',
+        schreiben(
+          pfadArg: 'journal/2026-11-17.md',
+          inhalt: 'Eintrag\n',
+          art: 'journal',
+        ),
+      );
+      await ortWiederherstellen();
+      final ziel = File(datei('journal/2026-11-17.md'));
+      p.app.beiFreigabe = () {
+        ziel.parent.createSync(recursive: true);
+        ziel.writeAsStringSync('Anderer Eintrag\n');
+      };
+      final text = PluginProzess.text(
+        await p.werkzeug('context_start', {'wiederholen': true}),
+      );
+      expect(text, isNot(contains('replace')));
+      expect(text, contains('Kept as pending'));
+      expect(ausstandDateien(), hasLength(1));
+      expect(await ziel.readAsString(), 'Anderer Eintrag\n');
+    },
+  );
+
   group('Ausfall des Ortes: der Auftrag wird zurückgestellt', () {
     test('ein Schreiben bei fehlender Wurzel ist nicht gespeichert, steht im Ausstand und fragt nicht', () async {
       final p = await laufendesPlugin();
