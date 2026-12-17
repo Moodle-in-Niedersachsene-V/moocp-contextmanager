@@ -60,7 +60,8 @@ Die Dateien aus Coursepilot (`CONTEXT.md` als Index, `status.md`, `journal-*.md`
 Die Datei, die ein Sync-Client anlegt, wenn zwei Geräte dieselbe Datei gleichzeitig ändern (etwa `plan (Conflicted copy).md`). Das Plugin meldet sie mit dem Namen des Originals und ändert sie nicht.
 
 **Einstellungsfenster**:
-Das eigene Fenster (Programm `kontext_einstellungen` aus `fenster/`), in dem die Lehrkraft Ort und Passwort des Kontextbereichs einträgt und die Verbindung prüft. Es öffnet sich beim ersten Start ohne Einstellungen, einmal je Ausfall des Ortes und auf Wunsch der KI (`context_settings`), die dabei keine Werte sieht.
+Das eigene Fenster (Programm `kontext_einstellungen` aus `fenster/`), in dem die Lehrkraft Ort und Passwort des Kontextbereichs einträgt und die Verbindung prüft. Es öffnet sich beim ersten Start ohne Einstellungen, einmal je Ausfall des Ortes über „Einstellungen öffnen“ in moocp sowie auf Wunsch der KI (Aktion `context_fenster`), die dabei keine Werte sieht.
+Code: `Einstellungsfenster`
 _Vermeiden_: Konfigurationsdialog, Einstellungsmaske
 
 ## Wenn der Ort nicht antwortet

@@ -4,7 +4,6 @@ import 'app.dart';
 import 'archiv.dart';
 import 'art.dart';
 import 'ausstand.dart';
-import 'einstellungsfenster.dart';
 import 'fehler.dart';
 import 'inhaltsverzeichnis.dart';
 import 'konflikt.dart';
@@ -24,7 +23,6 @@ void registriereWerkzeuge(
   Ortszugang zugang,
   AppAnschluss app,
   Ausstand ausstand,
-  Einstellungsfenster fenster,
 ) {
   server.registerTool(
     'context_list',
@@ -287,31 +285,6 @@ void registriereWerkzeuge(
   );
 
   server.registerTool(
-    'context_settings',
-    description:
-        'Opens the settings window of the context plugin, where the teacher enters the '
-        'location (a local folder or a WebDAV server) and its password. Use it when the '
-        'context area does not answer or when the teacher asks for the settings. The window '
-        'also opens by itself on the first start and when the location does not answer. '
-        'This tool only opens the window and returns no values: the assistant never sees, '
-        'sets or repeats the location or the password.',
-    inputSchema: JsonSchema.object(properties: {}),
-    annotations: const ToolAnnotations(
-      title: 'Open settings window',
-      readOnlyHint: false,
-      destructiveHint: false,
-      openWorldHint: false,
-    ),
-    callback: (args, extra) async {
-      final ergebnis = await fenster.oeffnen();
-      return CallToolResult(
-        content: [TextContent(text: ergebnis.meldung)],
-        isError: ergebnis.stand == FensterStand.nichtGestartet,
-      );
-    },
-  );
-
-  server.registerTool(
     'context_start',
     description:
         'Call this first in every session. In one answer it returns whether the context '
@@ -321,7 +294,8 @@ void registriereWerkzeuge(
         'replay the pending writes now: each one is checked for changes like a new write '
         'and approved by the teacher again before it is written. A changed target is reported '
         'and never overwritten. Pending writes are not context: read the context area for '
-        'what is saved.',
+        'what is saved. To open settings on request, use moocp action context_fenster; '
+        'the teacher can also press Einstellungen öffnen in moocp. Settings values are never returned.',
     inputSchema: JsonSchema.object(
       properties: {
         'wiederholen': JsonSchema.boolean(

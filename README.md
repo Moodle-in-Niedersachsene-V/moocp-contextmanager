@@ -25,7 +25,7 @@ Lehrkraft den Kontextbereich ein (siehe Benutzerhandbuch).
 
 Eine Lehrkraft plant Kurse mit der KI und hält das Wissen dahinter (Pläne,
 Entscheidungen, Gewohnheiten, Fachbegriffe) in einem Kontextbereich außerhalb
-von Moodle. `context` stellt diesen Bereich der KI über acht Werkzeuge bereit:
+von Moodle. `context` stellt diesen Bereich der KI über sieben Werkzeuge und eine Aktion bereit:
 
 - `context_list` listet einen Ordner, `context_read` liest eine Datei mit ihrer Version.
   Konfliktkopien von Sync-Clients meldet `context_list` unter der Liste, mit beiden Dateinamen.
@@ -33,7 +33,7 @@ von Moodle. `context` stellt diesen Bereich der KI über acht Werkzeuge bereit:
 - `context_write` legt eine Markdown-Datei an oder ersetzt sie, `context_append` hängt Text an.
 - `context_archive` verschiebt Dateien eines Ordners nach `archive/` in diesem Ordner. Es wird nichts gelöscht und nichts überschrieben.
 - `context_link` schreibt den Wegweiser `CONTEXT-LINK.md` in den Projektordner der KI (Parameter `ordner`) oder, ohne Angabe, in einen Ordner, den die Lehrkraft in moocp wählt. Liegt der Projektordner auf einem anderen Rechner als das Plugin, schreibt die KI die Datei selbst.
-- `context_settings` öffnet das Einstellungsfenster, in dem die Lehrkraft Ort und Passwort einträgt. Die Antwort nennt keinen Wert.
+- Die Aktion `context_fenster` öffnet das Einstellungsfenster, in dem die Lehrkraft Ort und Passwort einträgt. Die Antwort nennt keinen Wert.
 - `context_start` beginnt die Sitzung: Lage des Kontextbereichs, offene Vorgänge, Konfliktkopien im ganzen Kontextbereich, `index.md` (bei altem Layout `CONTEXT.md`) und `habits.md` der Wurzel. Mit `wiederholen: true` werden die offenen Vorgänge nachgetragen.
 
 Lesen und Schreiben bleiben im Kontextbereich. Jeder Schreibvorgang fragt die
@@ -143,7 +143,7 @@ diese.
 
 Die Einrichtung geschieht im Einstellungsfenster. Es öffnet sich von selbst beim
 ersten Start ohne Einstellungen und, wenn der Kontextbereich nicht antwortet.
-Die KI kann es mit `context_settings` öffnen; sie sieht und setzt dabei keine
+Die Lehrkraft öffnet es mit „Einstellungen öffnen“ in moocp, die KI mit der Aktion `context_fenster`; sie sieht und setzt dabei keine
 Werte. Das Fenster schließt sich, wenn das Plugin endet. Blieb nach einem
 Absturz ein altes Fenster stehen, beendet der nächste Start es, bevor er ein
 neues öffnet.
@@ -342,7 +342,7 @@ E20 und E35 sind Entscheidungen von moocp.
 - `lib/src/server.dart`: MCP-Server auf `127.0.0.1` mit Schlüsselprüfung.
 - `lib/src/einrichtung.dart`: die Einrichtung aus dem Fenster: Eingabe prüfen, Verbindung prüfen, speichern (Schlüsselbund vor Datei) und die deutschen Meldungen ([E8](docs/adr/0008-einstellungsfenster.md)).
 - `lib/src/fensterarchiv.dart`: das Fenster auf dem Mac: Auspacken von `einstellungsfenster.zip` aus dem Plugin-Ordner in den Datenordner vor jedem Start ([E11](docs/adr/0011-einstellungsfenster-auf-dem-mac.md)).
-- `lib/src/einstellungsfenster.dart`: Start des Fensters: beim ersten Start ohne Einstellungen, einmal je Ausfall, auf Wunsch der KI (`context_settings`); Ende des Fensters mit dem Plugin und Aufräumen eines Rests über `fenster.pid` ([E8](docs/adr/0008-einstellungsfenster.md)).
+- `lib/src/einstellungsfenster.dart`: Start des Fensters: beim ersten Start ohne Einstellungen, einmal je Ausfall, auf Wunsch der KI (`context_fenster`); Ende des Fensters mit dem Plugin und Aufräumen eines Rests über `fenster.pid` ([E8](docs/adr/0008-einstellungsfenster.md)).
 - `fenster/`: das Einstellungsfenster als eigenes Flutter-Programm (Material 3, moocps Grundfarbe, `window_manager`) für Linux, macOS (ohne Sandbox) und Windows. Es benutzt das Plugin über den Pfad `..`; `bauen.sh` legt es unter Linux als `einstellungsfenster/`, auf dem Mac als `einstellungsfenster.zip` in den Plugin-Ordner, `bauen.ps1` unter Windows als `einstellungsfenster\`.
 - `installer_mac.sh` und `installer/macos/`: der Installer für den Mac (siehe „Installer für den Mac“). `installer_linux.sh` und `installer/linux/installieren.sh`: das Installationsarchiv für Linux. `create_installer.bat`, `bauen.ps1` und `installer/windows/plugin.nsi`: der Installer für Windows ([E12](docs/adr/0012-installer-und-release-bau.md)).
 - `tool/smoke.sh` und `tool/smoke.dart`: installieren wie die Lehrkraft und den installierten Ordner prüfen (Inhalt, Skill, Start, Lesen, Fenster); der Workflow ruft sie auf jedem System.
