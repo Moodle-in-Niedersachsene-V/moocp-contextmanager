@@ -85,8 +85,10 @@ class PluginProzess {
     this.app,
     this.ort,
     this.webdav,
+    this.fehlerausgabe,
   );
 
+  final StringBuffer fehlerausgabe;
   final Process prozess;
   final int port;
   final Directory ordner;
@@ -267,7 +269,8 @@ class PluginProzess {
     );
     // Die Ausgabe des Plugins mitlesen, damit der Puffer nicht volläuft.
     prozess.stdout.drain<void>();
-    prozess.stderr.drain<void>();
+    final fehlerausgabe = StringBuffer();
+    prozess.stderr.transform(utf8.decoder).listen(fehlerausgabe.write);
 
     return PluginProzess._(
       prozess,
@@ -278,6 +281,7 @@ class PluginProzess {
       app,
       ort,
       webdav,
+      fehlerausgabe,
     );
   }
 
@@ -326,7 +330,7 @@ class PluginProzess {
         'capabilities': {
           'experimental': {
             'moocp': {
-              'schnittstelle': 1,
+              'schnittstelle': 2,
               'adresse': adresse ?? 'http://127.0.0.1:${appServer.port}',
             },
           },

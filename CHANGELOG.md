@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Neu: Das Plugin nutzt moocps Plugin-Schnittstelle 2; „Einstellungen öffnen“ in moocp und die KI-Aktion `context_fenster` öffnen das Fenster ohne Einstellungswerte in der Antwort. Beim Beenden von moocp schließt auch ein nicht reagierendes Fenster innerhalb der Frist.
+
 ## 0.1.1
 
 - Neu: Das Plugin läuft unter Windows (x64), mit Einstellungsfenster. Ein Installer `context_setup_<Version>.exe` legt es ohne Administratorrechte in moocp ab; das Passwort eines WebDAV-Servers liegt in der Anmeldeinformationsverwaltung von Windows.

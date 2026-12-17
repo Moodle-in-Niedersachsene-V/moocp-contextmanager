@@ -58,6 +58,16 @@ void main() {
           jsonDecode(File('plugin.json').readAsStringSync()) as Map<String, dynamic>;
     });
 
+    test('plugin.json nennt Schnittstelle 2, Werkzeuge und die KI-Fensteraktion', () {
+      expect(beschreibung['schnittstelle'], 2);
+      expect(beschreibung['werkzeuge'], isTrue);
+      expect(beschreibung['aktionen'], contains(equals({
+        'kennung': 'fenster',
+        'text': 'Einstellungen öffnen',
+        'fuerKi': true,
+      })));
+    });
+
     test('plugin.json nennt den Skill „context“ unter skills', () {
       expect(beschreibung['skills'], contains('context'));
     });
@@ -103,8 +113,16 @@ void main() {
     test('jeder Werkzeugname in den Dateien des Skills existiert im Plugin', () {
       final genannt = _genannteWerkzeuge(_skillTextAlle());
       expect(genannt, isNotEmpty);
-      expect(werkzeuge.containsAll(genannt), isTrue,
-          reason: 'unbekannt: ${genannt.difference(werkzeuge)}');
+      // moocp ergänzt KI-Werkzeuge aus den Aktionen des Manifests.
+      final manifest = jsonDecode(File('plugin.json').readAsStringSync()) as Map;
+      final aktionen = (manifest['aktionen'] as List).cast<Map>();
+      final verfuegbar = {
+        ...werkzeuge,
+        for (final a in aktionen)
+          if (a['fuerKi'] == true) 'context_${a['kennung']}',
+      };
+      expect(verfuegbar.containsAll(genannt), isTrue,
+          reason: 'unbekannt: ${genannt.difference(verfuegbar)}');
     });
 
     test('der Skill verlangt, Verweise nach context_archive im selben Schritt zu korrigieren', () {

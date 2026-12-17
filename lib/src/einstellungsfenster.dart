@@ -8,7 +8,7 @@ import 'fensterarchiv.dart';
 /// Das Einstellungsfenster (E8): ein eigenes Programm, das mit dem Plugin
 /// ausgeliefert wird. Das Plugin startet es, wenn die Einstellungen fehlen, wenn
 /// der Ort nicht antwortet (einmal je Ausfall) oder auf Wunsch der KI über
-/// `context_settings`. Es übergibt nur den Pfad der Einstellungsdatei, nie Werte.
+/// `context_fenster`. Es übergibt nur den Pfad der Einstellungsdatei, nie Werte.
 class Einstellungsfenster {
   Einstellungsfenster({
     required this.programm,
@@ -16,7 +16,7 @@ class Einstellungsfenster {
     Future<Process> Function(String programm, List<String> argumente)? starten,
     Future<String?> Function(int pid)? befehlszeile,
     Future<void> Function()? vorbereiten,
-    this.wartezeit = const Duration(seconds: 3),
+    this.wartezeit = const Duration(seconds: 1),
   }) : _starten = starten ?? _echtStarten,
        _befehlszeile = befehlszeile ?? _echteBefehlszeile,
        _vorbereiten = vorbereiten,
@@ -94,7 +94,7 @@ class Einstellungsfenster {
   /// startet, wird gleich wieder beendet.
   bool _endet = false;
 
-  /// Auf Wunsch (`context_settings`): öffnet das Fenster, wenn es nicht offen ist.
+  /// Auf Wunsch (`context_fenster`): öffnet das Fenster, wenn es nicht offen ist.
   Future<FensterErgebnis> oeffnen() async {
     if (_prozess != null) {
       return const FensterErgebnis(FensterStand.lauft, 'The settings window is already open.');
@@ -131,9 +131,9 @@ class Einstellungsfenster {
       prozess.kill();
       await prozess.exitCode.timeout(
         wartezeit,
-        onTimeout: () {
+        onTimeout: () async {
           prozess.kill(ProcessSignal.sigkill);
-          return -1;
+          return await prozess.exitCode;
         },
       );
     }
@@ -249,7 +249,8 @@ class Einstellungsfenster {
         }
       }
       prozess = await _starten(programm, ['--einstellungen', einstellungen.path]);
-    } on ProcessException {
+    } on ProcessException catch (e) {
+      stderr.writeln('context: settings window: $e');
       return _nichtGestartet;
     }
     if (_endet) {
