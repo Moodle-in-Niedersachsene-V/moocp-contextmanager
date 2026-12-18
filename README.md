@@ -248,8 +248,7 @@ diese.
 
 Unter „Plugins“ beim Kontextbereich öffnet **„Einstellungen öffnen“** das
 Einstellungsfenster auch ohne KI und bei nicht erreichbarem Kontextbereich.
-Die KI kann dieselbe Aktion als `context_fenster` auslösen. Das frühere
-Werkzeug `context_settings` gibt es nicht mehr. Die KI sieht und setzt dabei
+Die KI kann dieselbe Aktion als `context_fenster` auslösen. Die KI sieht und setzt dabei
 keine Einstellungen. Ein bereits offenes Fenster wird nicht ein zweites Mal
 geöffnet. Das Fenster öffnet sich auch beim ersten Start ohne Einstellungen
 und einmal je Ausfall; es schließt sich mit dem Plugin, etwa beim Beenden
