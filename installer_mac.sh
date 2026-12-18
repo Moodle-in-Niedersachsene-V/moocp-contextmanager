@@ -59,13 +59,8 @@ echo "[1/3] Plugin $KURZNAME $VERSION bauen"
 BAU="$ORDNER/build/$KURZNAME"
 rm -rf "$BAU"
 bash bauen.sh "$BAU"
-# moocp lädt kein Plugin mit einer Verknüpfung im Ordner (Prüfsumme der
-# Zustimmung); das Fenster liegt deshalb als Archiv darin (E11).
-if [[ -n "$(find "$BAU" -type l)" ]]; then
-  echo "Der Plugin-Ordner enthält eine Verknüpfung; moocp würde ihn ablehnen: $BAU" >&2
-  exit 1
-fi
-if [[ ! -f "$BAU/einstellungsfenster.zip" ]]; then
+# pkgbuild übernimmt das Bündel mitsamt seinen relativen Verknüpfungen.
+if [[ ! -x "$BAU/einstellungsfenster/kontext_einstellungen.app/Contents/MacOS/kontext_einstellungen" ]]; then
   echo "Das Einstellungsfenster fehlt im Plugin-Ordner: $BAU" >&2
   exit 1
 fi

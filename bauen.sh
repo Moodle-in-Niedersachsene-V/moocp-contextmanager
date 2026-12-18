@@ -10,7 +10,7 @@
 # der nicht leer ist und keine plugin.json enthält, bricht das Skript ab, ohne
 # etwas zu ändern. Sonst ersetzt es dort Programm, plugin.json, skills/ und das
 # Einstellungsfenster: unter Linux als Ordner einstellungsfenster/, auf dem Mac
-# als Archiv einstellungsfenster.zip (E11).
+# als Bündel einstellungsfenster/kontext_einstellungen.app (E13).
 # Das dart kommt aus dem Suchpfad oder aus der Umgebungsvariablen DART, das
 # flutter aus dem Suchpfad oder aus FLUTTER.
 set -euo pipefail
@@ -66,11 +66,7 @@ if [[ "$FENSTER_BAUEN" == linux ]]; then
     exit 1
   fi
 fi
-# Auf dem Mac ist das Fenster eine .app mit Verknüpfungen in ihren Frameworks.
-# moocp lehnt einen Plugin-Ordner mit Verknüpfungen ab (Prüfsumme der
-# Zustimmung); deshalb kommt das Bündel als Archiv in den Plugin-Ordner, und das
-# Plugin packt es vor dem Öffnen in seinen Datenordner aus (E11). ditto erhält
-# Verknüpfungen, Rechte und die Signatur des Bündels.
+# Das App-Bündel bleibt samt Framework-Verknüpfungen und Signatur erhalten.
 if [[ "$FENSTER_BAUEN" == macos ]]; then
   (cd "$ORDNER/fenster" && "$FLUTTER" build macos --release)
   FENSTER_APP="$ORDNER/fenster/build/macos/Build/Products/Release/kontext_einstellungen.app"
@@ -79,8 +75,6 @@ if [[ "$FENSTER_BAUEN" == macos ]]; then
     rm -f "$ZIEL/$PROGRAMM.neu"
     exit 1
   fi
-  rm -f "$ZIEL/einstellungsfenster.zip.neu"
-  ditto -c -k --keepParent "$FENSTER_APP" "$ZIEL/einstellungsfenster.zip.neu"
 fi
 rm -rf "$ZIEL/$PROGRAMM"
 mv "$ZIEL/$PROGRAMM.neu" "$ZIEL/$PROGRAMM"
@@ -90,7 +84,8 @@ if [[ "$FENSTER_BAUEN" == linux ]]; then
   cp -R "$FENSTER_BUENDEL" "$ZIEL/einstellungsfenster"
 fi
 if [[ "$FENSTER_BAUEN" == macos ]]; then
-  mv "$ZIEL/einstellungsfenster.zip.neu" "$ZIEL/einstellungsfenster.zip"
+  mkdir -p "$ZIEL/einstellungsfenster"
+  ditto "$FENSTER_APP" "$ZIEL/einstellungsfenster/kontext_einstellungen.app"
 fi
 cp plugin.json "$ZIEL/plugin.json"
 if [[ -d skills ]]; then

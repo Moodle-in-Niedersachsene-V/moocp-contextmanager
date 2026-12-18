@@ -32,7 +32,8 @@ Future<void> main(List<String> argumente) async {
   final ordner = Directory(argumente.single).absolute.path;
   final beschreibung = File(p.join(ordner, 'plugin.json'));
   if (!beschreibung.existsSync()) _fehl('plugin.json fehlt in $ordner');
-  final json = jsonDecode(beschreibung.readAsStringSync()) as Map<String, dynamic>;
+  final json =
+      jsonDecode(beschreibung.readAsStringSync()) as Map<String, dynamic>;
   if (json['schnittstelle'] != 2 || json['werkzeuge'] != true) {
     _fehl('Plugin muss Schnittstelle 2 und Werkzeuge deklarieren');
   }
@@ -48,29 +49,56 @@ Future<void> main(List<String> argumente) async {
   final programm = json['programm'] as String;
   final skills = (json['skills'] as List).cast<String>();
   final fenster = Platform.isMacOS
-      ? p.join(ordner, 'einstellungsfenster.zip')
+      ? p.join(
+          ordner,
+          'einstellungsfenster',
+          'kontext_einstellungen.app',
+          'Contents',
+          'MacOS',
+          'kontext_einstellungen',
+        )
       : p.join(
           ordner,
           'einstellungsfenster',
-          Platform.isWindows ? 'kontext_einstellungen.exe' : 'kontext_einstellungen',
+          Platform.isWindows
+              ? 'kontext_einstellungen.exe'
+              : 'kontext_einstellungen',
         );
 
+  if (Platform.isMacOS &&
+      File(p.join(ordner, 'einstellungsfenster.zip')).existsSync()) {
+    _fehl('Verschachteltes Fensterarchiv im Plugin-Ordner');
+  }
+
   // 1. Inhalt.
-  if (!File(p.join(ordner, programm)).existsSync()) _fehl('Programm $programm fehlt');
+  if (!File(p.join(ordner, programm)).existsSync())
+    _fehl('Programm $programm fehlt');
   if (!Platform.isWindows &&
       File(p.join(ordner, programm)).statSync().mode & 0x49 == 0) {
     _fehl('Programm $programm ist nicht ausführbar');
   }
   if (!File(fenster).existsSync()) _fehl('Einstellungsfenster fehlt: $fenster');
-  if (!Platform.isWindows &&
-      !Platform.isMacOS &&
-      File(fenster).statSync().mode & 0x49 == 0) {
+  if (!Platform.isWindows && File(fenster).statSync().mode & 0x49 == 0) {
     _fehl('Einstellungsfenster ist nicht ausführbar');
   }
-  for (final links in Directory(ordner).listSync(recursive: true, followLinks: false)) {
-    if (links is Link) _fehl('Verknüpfung im Plugin-Ordner: ${links.path}');
+  var verknuepfungen = 0;
+  for (final links in Directory(
+    ordner,
+  ).listSync(recursive: true, followLinks: false)) {
+    if (links is Link) {
+      verknuepfungen++;
+      final ziel = links.targetSync();
+      if (p.isAbsolute(ziel)) _fehl('Absolute Verknüpfung: ${links.path}');
+      final aufgeloest = links.resolveSymbolicLinksSync();
+      if (!p.isWithin(ordner, aufgeloest)) {
+        _fehl('Verknüpfung führt aus dem Plugin-Ordner: ${links.path}');
+      }
+    }
   }
-  _ok('Inhalt vollständig, keine Verknüpfungen');
+  if (Platform.isMacOS && verknuepfungen == 0) {
+    _fehl('Die Framework-Verknüpfungen des App-Bündels fehlen');
+  }
+  _ok('Inhalt vollständig, Verknüpfungen bleiben im Plugin-Ordner');
 
   // 2. Skill-Erkennung: moocp findet skills/<name>/SKILL.md mit name im Kopf.
   if (skills.isEmpty) _fehl('plugin.json nennt keine Skills');
@@ -89,7 +117,8 @@ Future<void> main(List<String> argumente) async {
   Process? plugin;
   try {
     final kontext = Directory(p.join(temp.path, 'kontext'))..createSync();
-    File(p.join(kontext.path, 'index.md')).writeAsStringSync('# Smoke\n\nhallo-smoke\n');
+    File(p.join(kontext.path, 'index.md'))
+        .writeAsStringSync('# Smoke\n\nhallo-smoke\n');
     final daten = Directory(p.join(temp.path, 'daten'))..createSync();
     final einstellungen = File(p.join(daten.path, 'einstellungen.json'))
       ..writeAsStringSync(jsonEncode({'art': 'lokal', 'pfad': kontext.path}));
@@ -107,18 +136,54 @@ Future<void> main(List<String> argumente) async {
     final mcp = _Mcp(port);
     await mcp.starte();
     final start = await mcp.werkzeug('context_start', {});
-    if (!start.contains('hallo-smoke')) _fehl('context_start zeigt den Kontextbereich nicht: $start');
+    if (!start.contains('hallo-smoke'))
+      _fehl('context_start zeigt den Kontextbereich nicht: $start');
     final lesen = await mcp.werkzeug('context_read', {'pfad': 'index.md'});
     if (!lesen.contains('hallo-smoke') || !lesen.contains('version:')) {
       _fehl('context_read liefert Inhalt und Version nicht: $lesen');
     }
-    _ok('Plugin startet, context_start und context_read lesen den Kontextbereich');
+    _ok(
+      'Plugin startet, context_start und context_read lesen den Kontextbereich',
+    );
+
+    // Ein zurückgelassenes Bündel von 0.1.1 darf auch dann nicht starten,
+    // wenn es im Datenordner noch ausführbar ist.
+    final altMarker = File(p.join(daten.path, 'altes-fenster-gestartet'));
+    if (Platform.isMacOS) {
+      final alt = File(
+        p.join(
+          daten.path,
+          'einstellungsfenster',
+          'kontext_einstellungen.app',
+          'Contents',
+          'MacOS',
+          'kontext_einstellungen',
+        ),
+      );
+      await alt.parent.create(recursive: true);
+      await alt.writeAsString('#!/bin/sh\ntouch "${altMarker.path}"\n');
+      final chmod = await Process.run('chmod', ['755', alt.path]);
+      if (chmod.exitCode != 0) _fehl('Altes Testfenster nicht ausführbar');
+    }
 
     // 4. moocp öffnet das Fenster über die Aktion, ohne Werte zurückzubekommen.
     await mcp.aktion('fenster');
     final pidDatei = File(p.join(daten.path, 'fenster.pid'));
     if (!pidDatei.existsSync()) _fehl('Einstellungsfenster hat keine Pid');
     final fensterPid = pidDatei.readAsStringSync();
+    if (Platform.isMacOS) {
+      final ps = await Process.run('ps', [
+        '-p',
+        fensterPid.trim(),
+        '-o',
+        'args=',
+      ]);
+      if (ps.exitCode != 0 || !(ps.stdout as String).startsWith('$fenster ')) {
+        _fehl('Fenster läuft nicht aus dem installierten Bündel: ${ps.stdout}');
+      }
+      if (altMarker.existsSync())
+        _fehl('Altes Datenordnerfenster wurde gestartet');
+    }
     await Future<void>.delayed(const Duration(seconds: 6));
     await mcp.aktion('fenster');
     if (pidDatei.readAsStringSync() != fensterPid) {
@@ -157,8 +222,11 @@ class _Mcp {
   String? _sitzung;
   int _nummer = 0;
 
-  Future<Map<String, dynamic>> _anfrage(String methode, Map<String, Object?>? params,
-      {bool warten = false}) async {
+  Future<Map<String, dynamic>> _anfrage(
+    String methode,
+    Map<String, Object?>? params, {
+    bool warten = false,
+  }) async {
     final koerper = {
       'jsonrpc': '2.0',
       'method': methode,
@@ -179,7 +247,8 @@ class _Mcp {
         final r = await a.close();
         _sitzung = r.headers.value('mcp-session-id') ?? _sitzung;
         final text = await utf8.decoder.bind(r).join();
-        if (r.statusCode != 200 && r.statusCode != 202) _fehl('HTTP ${r.statusCode}: $text');
+        if (r.statusCode != 200 && r.statusCode != 202)
+          _fehl('HTTP ${r.statusCode}: $text');
         if (text.isEmpty) return {};
         final antwort = jsonDecode(text) as Map<String, dynamic>;
         if (antwort['error'] != null) _fehl('MCP-Fehler: ${antwort['error']}');
@@ -219,6 +288,8 @@ class _Mcp {
       'arguments': argumente,
       '_meta': {'moocp/aufruf': 'smoke-aufruf'},
     });
-    return ((r['content'] as List?) ?? const []).map((e) => (e as Map)['text']).join('\n');
+    return ((r['content'] as List?) ?? const [])
+        .map((e) => (e as Map)['text'])
+        .join('\n');
   }
 }

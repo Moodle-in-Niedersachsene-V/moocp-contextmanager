@@ -88,7 +88,7 @@ case "$(uname -s)" in
     # Nur für den Benutzer, ohne Administratorrechte (distribution.xml).
     installer -pkg "$INSTALLER" -target CurrentUserHomeDirectory
     [[ -x "$ZIEL/context.exe" ]] || fehl 'context.exe fehlt oder ist nicht ausführbar'
-    [[ -f "$ZIEL/einstellungsfenster.zip" ]] || fehl 'einstellungsfenster.zip fehlt'
+    [[ -x "$ZIEL/einstellungsfenster/kontext_einstellungen.app/Contents/MacOS/kontext_einstellungen" ]] || fehl 'Einstellungsbündel fehlt'
     ok 'installiert'
     touch "$ZIEL/alte-datei.txt"
     installer -pkg "$INSTALLER" -target CurrentUserHomeDirectory
