@@ -65,6 +65,20 @@ class FakeApp {
   /// Der Ordner, den die Lehrkraft im Ordnerdialog wählt; null: sie bricht ab.
   String? dialogPfad;
 
+  final List<int?> auswahlAntworten = [];
+  final List<Map<String, dynamic>> auswahlen = [];
+  final List<Map<String, dynamic>> zustaende = [];
+  Completer<void>? zustandSperre;
+  final _zustandsmeldungen = StreamController<Map<String, dynamic>>.broadcast();
+
+  Future<void> warteAufZustand(Map<String, dynamic> erwartet) async {
+    bool passt(Map<String, dynamic> wert) => equals(erwartet).matches(wert, {});
+    if (zustaende.isNotEmpty && passt(zustaende.last)) return;
+    await _zustandsmeldungen.stream
+        .firstWhere(passt)
+        .timeout(const Duration(seconds: 10));
+  }
+
   /// Die Ordnerdialoge, die das Plugin geöffnet hat (Titel und Art).
   final List<Map<String, dynamic>> dialoge = [];
 
@@ -85,8 +99,10 @@ class PluginProzess {
     this.app,
     this.ort,
     this.webdav,
+    this.fehlerausgabe,
   );
 
+  final StringBuffer fehlerausgabe;
   final Process prozess;
   final int port;
   final Directory ordner;
@@ -105,8 +121,9 @@ class PluginProzess {
   /// Die falsche App: Anfragen und Freigaben, siehe [FakeApp].
   final FakeApp app;
 
-  /// Anfragen, die beim falschen App-Server ankamen (sollen in den Tests leer bleiben).
-  List<String> get appAnfragen => app.anfragen;
+  /// Fachliche Anfragen an die App; Zustandsmeldungen stehen separat in zustaende.
+  List<String> get appAnfragen =>
+      app.anfragen.where((a) => a != 'POST /v1/zustand').toList();
 
   /// Die Aufrufe des Einstellungsfensters (je Zeile ein Aufruf mit Argumenten).
   List<String> get fensterAufrufe {
@@ -157,6 +174,35 @@ class PluginProzess {
         };
         app.freigabeAntworten.add(ergebnis);
         await _antworte(anfrage, HttpStatus.ok, ergebnis);
+        return;
+      }
+      if (anfrage.uri.path == '/v1/zustand') {
+        app.zustaende.add((jsonDecode(koerper) as Map).cast<String, dynamic>());
+        app._zustandsmeldungen.add(app.zustaende.last);
+        await app.zustandSperre?.future;
+        await _antworte(anfrage, HttpStatus.ok, {});
+        return;
+      }
+      if (anfrage.uri.path == '/v1/dialog/auswahl') {
+        if (anfrage.headers.value('Moocp-Aufruf') != testAufruf) {
+          await _antworte(anfrage, HttpStatus.forbidden, {
+            'fehler': 'Kein Aufruf-Token.',
+          });
+          return;
+        }
+        app.auswahlen.add((jsonDecode(koerper) as Map).cast<String, dynamic>());
+        final i = app.auswahlAntworten.isEmpty
+            ? null
+            : app.auswahlAntworten.removeAt(0);
+        await _antworte(
+          anfrage,
+          HttpStatus.ok,
+          i == null
+              ? {'abgebrochen': true}
+              : {
+                  'gewaehlt': [i],
+                },
+        );
         return;
       }
       if (anfrage.method == 'POST' && anfrage.uri.path == '/v1/dialog/pfad') {
@@ -267,7 +313,8 @@ class PluginProzess {
     );
     // Die Ausgabe des Plugins mitlesen, damit der Puffer nicht volläuft.
     prozess.stdout.drain<void>();
-    prozess.stderr.drain<void>();
+    final fehlerausgabe = StringBuffer();
+    prozess.stderr.transform(utf8.decoder).listen(fehlerausgabe.write);
 
     return PluginProzess._(
       prozess,
@@ -278,6 +325,7 @@ class PluginProzess {
       app,
       ort,
       webdav,
+      fehlerausgabe,
     );
   }
 
@@ -326,7 +374,7 @@ class PluginProzess {
         'capabilities': {
           'experimental': {
             'moocp': {
-              'schnittstelle': 1,
+              'schnittstelle': 2,
               'adresse': adresse ?? 'http://127.0.0.1:${appServer.port}',
             },
           },

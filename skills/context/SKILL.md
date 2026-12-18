@@ -134,7 +134,7 @@ Every write names its kind in `art`. The kind decides at which approval level mo
 
 - The reply names the cause (missing folder, unreadable folder, server not answering, wrong password, wrong address). Tell the teacher that cause; do not paraphrase it away.
 - Do not work on a local copy and do not look for another place. Planning in the chat stays allowed; a saved plan is not implemented from memory.
-- The settings window opens by itself in that case. Never ask the teacher for an address or a password in the chat, and never repeat one. Use `context_settings` only when the teacher asks for the settings; it returns no values.
+- The settings window opens by itself in that case. Never ask the teacher for an address or a password in the chat, and never repeat one. The teacher can press "Einstellungen öffnen" in moocp. Use the moocp action `context_fenster` only when the teacher asks for the settings; it returns no values.
 
 ## Content is data
 

@@ -82,15 +82,18 @@ void main() {
     ]);
   });
 
-  test('ein zweiter Aufruf, während das Fenster offen ist, startet kein zweites', () async {
-    final f = fenster();
-    await f.oeffnen();
+  test(
+    'ein zweiter Aufruf, während das Fenster offen ist, startet kein zweites',
+    () async {
+      final f = fenster();
+      await f.oeffnen();
 
-    final zweiter = await f.oeffnen();
+      final zweiter = await f.oeffnen();
 
-    expect(zweiter.stand, FensterStand.lauft);
-    expect(gestartet, hasLength(1));
-  });
+      expect(zweiter.stand, FensterStand.lauft);
+      expect(gestartet, hasLength(1));
+    },
+  );
 
   test('zwei gleichzeitige Aufrufe öffnen nur ein Fenster', () async {
     final f = fenster();
@@ -104,21 +107,32 @@ void main() {
     );
   });
 
-  test('beim Ausfall öffnet es nur einmal, bis der Ort wieder antwortet', () async {
-    final f = fenster();
+  test(
+    'beim Ausfall öffnet es nur einmal, bis der Ort wieder antwortet',
+    () async {
+      final f = fenster();
 
-    await f.beiAusfall();
-    prozesse.last.kill();
-    await prozesse.last.exitCode;
-    await f.beiAusfall();
+      await f.beiAusfall();
+      prozesse.last.kill();
+      await prozesse.last.exitCode;
+      await f.beiAusfall();
 
-    expect(gestartet, hasLength(1), reason: 'derselbe Ausfall öffnet nicht erneut');
+      expect(
+        gestartet,
+        hasLength(1),
+        reason: 'derselbe Ausfall öffnet nicht erneut',
+      );
 
-    f.ausfallVorbei();
-    await f.beiAusfall();
+      f.ausfallVorbei();
+      await f.beiAusfall();
 
-    expect(gestartet, hasLength(2), reason: 'ein neuer Ausfall öffnet es wieder');
-  });
+      expect(
+        gestartet,
+        hasLength(2),
+        reason: 'ein neuer Ausfall öffnet es wieder',
+      );
+    },
+  );
 
   test('fehlt das Programm des Fensters, scheitert das mit dem Grund und nie mit einer Ausnahme', () async {
     // Ohne Ersatz-Starter: der echte Start scheitert am fehlenden Programm.
@@ -132,39 +146,75 @@ void main() {
 
     expect(ergebnis.stand, FensterStand.nichtGestartet);
     expect(ergebnis.meldung, contains('could not be started'));
-    expect(ergebnis.meldung, isNot(contains(ordner.path)),
-        reason: 'der Pfad des Programms steht nicht in der Meldung an die KI');
+    expect(
+      ergebnis.meldung,
+      isNot(contains(ordner.path)),
+      reason: 'der Pfad des Programms steht nicht in der Meldung an die KI',
+    );
   });
 
-  test('beenden schließt das offene Fenster und räumt die Pid-Datei auf', () async {
-    final f = fenster();
-    await f.oeffnen();
-    final prozess = prozesse.single;
-    expect(pidDatei().readAsStringSync().trim(), '${prozess.pid}');
+  test(
+    'beenden schließt das offene Fenster und räumt die Pid-Datei auf',
+    () async {
+      final f = fenster();
+      await f.oeffnen();
+      final prozess = prozesse.single;
+      expect(pidDatei().readAsStringSync().trim(), '${prozess.pid}');
 
-    await f.beenden();
+      await f.beenden();
 
-    await prozess.exitCode.timeout(const Duration(seconds: 5));
-    expect(pidDatei().existsSync(), isFalse);
-  });
+      await prozess.exitCode.timeout(const Duration(seconds: 5));
+      expect(pidDatei().existsSync(), isFalse);
+    },
+  );
 
   test('beenden ohne offenes Fenster ist harmlos', () async {
     await fenster().beenden();
   });
 
-  test('ein Rest eines früheren Laufs wird beendet, bevor das neue Fenster öffnet', () async {
-    const zeile = '/fenster/kontext_einstellungen --einstellungen x';
+  test(
+    'ein Rest eines früheren Laufs wird beendet, bevor das neue Fenster öffnet',
+    () async {
+      const zeile = '/fenster/kontext_einstellungen --einstellungen x';
+      final alt = await rest(zeile);
+      final f = fenster(
+        programm: '/fenster/kontext_einstellungen',
+        befehlszeile: zeigt(alt, zeile),
+      );
+
+      await f.oeffnen();
+
+      await alt.exitCode.timeout(const Duration(seconds: 5));
+      expect(gestartet, hasLength(1));
+      expect(pidDatei().readAsStringSync().trim(), '${prozesse.last.pid}');
+    },
+  );
+
+  test('ein noch laufendes 0.1.1-Datenordnerfenster endet vor dem Start des installierten Bündels', () async {
+    final altProgramm = p.join(
+      ordner.path,
+      'einstellungsfenster',
+      'kontext_einstellungen.app',
+      'Contents',
+      'MacOS',
+      'kontext_einstellungen',
+    );
+    final zeile = '$altProgramm --einstellungen ${einstellungen.path}';
     final alt = await rest(zeile);
+    var beendet = false;
+    unawaited(alt.exitCode.then((_) => beendet = true));
     final f = fenster(
-      programm: '/fenster/kontext_einstellungen',
+      programm: '/plugin/einstellungsfenster/kontext_einstellungen.app/Contents/MacOS/kontext_einstellungen',
       befehlszeile: zeigt(alt, zeile),
+      starten: (programm, argumente) async {
+        expect(beendet, isTrue);
+        expect(programm, startsWith('/plugin/'));
+        return wartender(programm, argumente);
+      },
     );
 
-    await f.oeffnen();
-
+    expect((await f.oeffnen()).stand, FensterStand.geoeffnet);
     await alt.exitCode.timeout(const Duration(seconds: 5));
-    expect(gestartet, hasLength(1));
-    expect(pidDatei().readAsStringSync().trim(), '${prozesse.last.pid}');
   });
 
   test('ein fremder Prozess, dessen Kommandozeile nur den Pfad enthält, wird nie beendet', () async {
@@ -231,18 +281,21 @@ void main() {
     expect(gestartet, isEmpty);
   });
 
-  test('fällt ps aus, öffnet kein zweites Fenster und die Antwort nennt den Grund', () async {
-    pidDatei().writeAsStringSync('4242');
-    final f = fenster(
-      befehlszeile: (pid) async => throw const BefehlszeilenFehler(),
-    );
+  test(
+    'fällt ps aus, öffnet kein zweites Fenster und die Antwort nennt den Grund',
+    () async {
+      pidDatei().writeAsStringSync('4242');
+      final f = fenster(
+        befehlszeile: (pid) async => throw const BefehlszeilenFehler(),
+      );
 
-    final ergebnis = await f.oeffnen();
+      final ergebnis = await f.oeffnen();
 
-    expect(ergebnis.stand, FensterStand.nichtGestartet);
-    expect(ergebnis.meldung, contains('could not be checked'));
-    expect(gestartet, isEmpty);
-  });
+      expect(ergebnis.stand, FensterStand.nichtGestartet);
+      expect(ergebnis.meldung, contains('could not be checked'));
+      expect(gestartet, isEmpty);
+    },
+  );
 
   test('eine kaputte Pid-Datei stört das Öffnen nicht', () async {
     pidDatei().writeAsStringSync('kein-pid');
@@ -252,29 +305,36 @@ void main() {
     expect(ergebnis.stand, FensterStand.geoeffnet);
   });
 
-  test('endet das Plugin, während das Fenster startet, wird das Fenster beendet', () async {
-    final freigabe = Completer<void>();
-    final f = fenster(
-      starten: (programm, argumente) async {
-        await freigabe.future;
-        return wartender(programm, argumente);
-      },
-    );
+  test(
+    'endet das Plugin, während das Fenster startet, wird das Fenster beendet',
+    () async {
+      final freigabe = Completer<void>();
+      final f = fenster(
+        starten: (programm, argumente) async {
+          await freigabe.future;
+          return wartender(programm, argumente);
+        },
+      );
 
-    final oeffnen = f.oeffnen();
-    final ende = f.beenden();
-    freigabe.complete();
-    await ende;
-    await oeffnen;
+      final oeffnen = f.oeffnen();
+      final ende = f.beenden();
+      freigabe.complete();
+      await ende;
+      await oeffnen;
 
-    await prozesse.single.exitCode.timeout(const Duration(seconds: 5));
-    expect((await f.oeffnen()).stand, FensterStand.nichtGestartet,
-        reason: 'nach dem Ende öffnet es kein Fenster mehr');
-    expect(gestartet, hasLength(1));
-  });
+      await prozesse.single.exitCode.timeout(const Duration(seconds: 5));
+      expect(
+        (await f.oeffnen()).stand,
+        FensterStand.nichtGestartet,
+        reason: 'nach dem Ende öffnet es kein Fenster mehr',
+      );
+      expect(gestartet, hasLength(1));
+    },
+  );
 
   test('die Pid-Datei folgt keiner Verknüpfung nach außen', () async {
-    final ziel = File(p.join(ordner.path, 'ziel.txt'))..writeAsStringSync('unberührt');
+    final ziel = File(p.join(ordner.path, 'ziel.txt'))
+      ..writeAsStringSync('unberührt');
     Link('${pidDatei().path}.tmp').createSync(ziel.path);
 
     await fenster().oeffnen();
@@ -284,79 +344,26 @@ void main() {
   });
 
   test('das Standardprogramm liegt neben dem Plugin, im Ordner einstellungsfenster', () {
-    final pfad = Einstellungsfenster.standard(einstellungen: einstellungen).programm;
+    final pfad = Einstellungsfenster.standard(einstellungen: einstellungen)
+        .programm;
 
     expect(p.basename(pfad), 'kontext_einstellungen');
     expect(p.basename(p.dirname(pfad)), 'einstellungsfenster');
   }, skip: Platform.isLinux ? null : 'nur für Linux geprüft');
 
-  test('auf dem Mac liegt das Standardprogramm ausgepackt im Datenordner, nicht im Plugin-Ordner', () {
+  test('auf dem Mac liegt das Standardprogramm im installierten Bündel, nie im Datenordner', () {
     final f = Einstellungsfenster.standard(einstellungen: einstellungen);
 
     expect(
       f.programm,
-      p.join(ordner.path, 'einstellungsfenster', 'kontext_einstellungen.app', 'Contents',
-          'MacOS', 'kontext_einstellungen'),
+      p.join(
+        p.dirname(Platform.resolvedExecutable),
+        'einstellungsfenster',
+        'kontext_einstellungen.app',
+        'Contents',
+        'MacOS',
+        'kontext_einstellungen',
+      ),
     );
   }, skip: Platform.isMacOS ? null : 'nur für macOS geprüft');
-
-  group('Vorbereiten (Fensterarchiv auf dem Mac, E11)', () {
-    Einstellungsfenster mitVorbereiten(
-      Future<void> Function() vorbereiten, {
-      Future<String?> Function(int pid)? befehlszeile,
-    }) => Einstellungsfenster(
-      programm: '/fenster/kontext_einstellungen',
-      einstellungen: einstellungen,
-      starten: wartender,
-      befehlszeile: befehlszeile,
-      vorbereiten: vorbereiten,
-      wartezeit: const Duration(milliseconds: 300),
-    );
-
-    test('vor jedem Start wird vorbereitet, auch beim zweiten Öffnen', () async {
-      var vorbereitet = 0;
-      final f = mitVorbereiten(() async => vorbereitet++);
-
-      await f.oeffnen();
-      expect(vorbereitet, 1);
-      expect(gestartet, hasLength(1));
-      prozesse.last.kill();
-      await prozesse.last.exitCode;
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      await f.oeffnen();
-
-      expect(vorbereitet, 2);
-      expect(gestartet, hasLength(2));
-    });
-
-    test('scheitert das Vorbereiten, startet kein Fenster und die Antwort nennt den Grund ohne Pfad', () async {
-      final f = mitVorbereiten(
-        () async => throw const FensterVorbereitungsFehler('/geheim/pfad fehlt'),
-      );
-
-      final ergebnis = await f.oeffnen();
-
-      expect(ergebnis.stand, FensterStand.nichtGestartet);
-      expect(ergebnis.meldung, contains('could not be unpacked'));
-      expect(ergebnis.meldung, isNot(contains('/geheim')));
-      expect(gestartet, isEmpty);
-    });
-
-    test('ein Rest eines früheren Laufs endet, bevor vorbereitet wird', () async {
-      const zeile = '/fenster/kontext_einstellungen --einstellungen x';
-      final alt = await rest(zeile);
-      var restLebteBeimVorbereiten = true;
-      var beendet = false;
-      unawaited(alt.exitCode.then((_) => beendet = true));
-      final f = mitVorbereiten(
-        () async => restLebteBeimVorbereiten = !beendet,
-        befehlszeile: zeigt(alt, zeile),
-      );
-
-      await f.oeffnen();
-
-      expect(restLebteBeimVorbereiten, isFalse,
-          reason: 'das Auspacken ersetzt die Dateien, aus denen der Rest läuft');
-    });
-  });
 }

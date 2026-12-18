@@ -103,6 +103,11 @@ abstract class Kontextspeicher {
     required String? erwartet,
   });
 
+  /// Die Bytes eines neuen Anhangs einschließlich des abschließenden Zeilenendes.
+  /// Auch der Ausstand vergleicht gegen genau diesen gespeicherten Inhalt.
+  static List<int> anhangBytes(String text) =>
+      utf8.encode(text.endsWith('\n') ? text : '$text\n');
+
   /// Verschiebt eine Datei innerhalb der Wurzel, nur wenn ihr Stand noch [erwartet]
   /// ist. Ein vorhandenes Ziel wird nie ersetzt: Dann wirft es [KontextKonflikt]
   /// und lässt beide Namen, wie sie waren. Die Prüfung am Ort geschieht im selben
@@ -196,7 +201,7 @@ abstract class Kontextspeicher {
     String text, {
     required String? erwartet,
   }) {
-    final anhang = utf8.encode(text.endsWith('\n') ? text : '$text\n');
+    final anhang = anhangBytes(text);
     return _speichern(
       relativ,
       erwartet: erwartet,
@@ -386,7 +391,9 @@ class LokalerSpeicher extends Kontextspeicher {
       bytes = await File(ziel).readAsBytes();
     } on FileSystemException {
       await _entferneNamen(ziel);
-      throw KontextFehler("'$von' cannot be read after the move; nothing was moved.");
+      throw KontextFehler(
+        "'$von' cannot be read after the move; nothing was moved.",
+      );
     }
     if (_version(bytes) != erwartet) {
       await _entferneNamen(ziel);

@@ -1,6 +1,6 @@
 # E13 Plugin-Schnittstelle Version 2
 
-Status: beschlossen, noch nicht umgesetzt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ändert [E8](0008-einstellungsfenster.md), [E11](0011-einstellungsfenster-auf-dem-mac.md) und [E12](0012-installer-und-release-bau.md) dort, wo diese ADR es sagt. Die Schnittstelle selbst beschreiben E42 und `docs/plugins/` von moocp.
+Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ändert [E8](0008-einstellungsfenster.md), [E11](0011-einstellungsfenster-auf-dem-mac.md) und [E12](0012-installer-und-release-bau.md) dort, wo diese ADR es sagt. Die Schnittstelle selbst beschreiben E42 und `docs/plugins/` von moocp.
 
 ## Entscheidung
 
@@ -22,7 +22,7 @@ Status: beschlossen, noch nicht umgesetzt. Die Regeln dazu stehen im Index der [
 
 **Keine Plugin-Sitzung.** Das Plugin liest und schreibt nichts in Moodle.
 
-**Zip je System zusätzlich zu den Installern.** Ein Release trägt `context_linux_x64_<Version>.zip`, `context_windows_x64_<Version>.zip` und `context_macos_arm64_<Version>.zip` mit `plugin.json` an der Wurzel und `.zip.sha256`, dazu weiter die drei Installer aus E12. Die Update-Suche von moocp findet nur die Zips; die Installer bleiben der bekannte Weg für die erste Installation. `updateQuellen` nennt dieses Repository. Jedes Zip wird im Workflow entpackt und mit `tool/smoke.dart` geprüft wie ein installierter Ordner.
+**Zip je System zusätzlich zu den Installern.** Ein Release trägt `context_linux_x64_<Version>.zip`, `context_windows_x64_<Version>.zip` und `context_macos_arm64_<Version>.zip` mit `plugin.json` an der Wurzel und `.zip.sha256`, dazu weiter die drei Installer aus E12. Die Update-Suche von moocp findet nur die Zips; die Installer bleiben der bekannte Weg für die erste Installation. `updateQuellen` nennt dieses Repository. Jedes Zip wird im Workflow entpackt und mit `tool/smoke.dart` geprüft wie ein installierter Ordner. Alle zwölf Dateien werden vor der Veröffentlichung im Entwurf geprüft (E12). Unter Windows kann ein ZIP-Austausch den NSIS-Uninstaller entfernen, während dessen Eintrag unter „Installierte Apps“ bestehen bleibt. Eine zuverlässige Bereinigung gehört in moocp, weil das Plugin beim Austausch oder Entfernen nicht zwingend gestartet wird; die README nennt den Weg zur Deinstallation.
 
 **Auf dem Mac liegt das Fenster als Bündel im Plugin-Ordner.** Version 2 erlaubt relative Verknüpfungen, die im Ordner bleiben; der in E11 genannte Grund für `einstellungsfenster.zip` entfällt. `kontext_einstellungen.app` liegt in `einstellungsfenster/`, das Auspacken vor jedem Start und `fensterarchiv.dart` entfallen. Ein früher ausgepackter Stand im Datenordner wird nicht mehr gestartet. Alles übrige aus E11 gilt.
 

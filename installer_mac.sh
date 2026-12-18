@@ -59,13 +59,8 @@ echo "[1/3] Plugin $KURZNAME $VERSION bauen"
 BAU="$ORDNER/build/$KURZNAME"
 rm -rf "$BAU"
 bash bauen.sh "$BAU"
-# moocp lädt kein Plugin mit einer Verknüpfung im Ordner (Prüfsumme der
-# Zustimmung); das Fenster liegt deshalb als Archiv darin (E11).
-if [[ -n "$(find "$BAU" -type l)" ]]; then
-  echo "Der Plugin-Ordner enthält eine Verknüpfung; moocp würde ihn ablehnen: $BAU" >&2
-  exit 1
-fi
-if [[ ! -f "$BAU/einstellungsfenster.zip" ]]; then
+# pkgbuild übernimmt das Bündel mitsamt seinen relativen Verknüpfungen.
+if [[ ! -x "$BAU/einstellungsfenster/kontext_einstellungen.app/Contents/MacOS/kontext_einstellungen" ]]; then
   echo "Das Einstellungsfenster fehlt im Plugin-Ordner: $BAU" >&2
   exit 1
 fi
@@ -75,8 +70,13 @@ ARBEIT="$(mktemp -d)"
 trap 'rm -rf "$ARBEIT"' EXIT
 # Das Ziel ist relativ zum Benutzerordner, denn das Paket installiert nur dort
 # (distribution.xml, domains).
+# Ohne Komponentenregeln sucht der Installer vorhandene Bündel auch außerhalb
+# des Plugin-Ordners (etwa den Flutter-Bau) und kann sie dort aktualisieren.
+# Das Fenster gehört samt Frameworks fest zum Plugin; nur das gesamte Bündel
+# wird als Komponente behandelt, nicht seine Frameworks einzeln.
 pkgbuild \
   --root "$BAU" \
+  --component-plist installer/macos/components.plist \
   --install-location "/Library/Application Support/moocp/plugins/$KURZNAME" \
   --identifier "$KENNUNG" \
   --version "$VERSION" \

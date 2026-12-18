@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -62,12 +63,60 @@ class AppAnschluss {
     return pfad;
   }
 
+  /// Wählt genau einen Eintrag; null bei Abbruch.
+  Future<int?> auswahl({
+    required String? aufruf,
+    required String titel,
+    required List<String> eintraege,
+  }) async {
+    final json = await _anMoocp('/v1/dialog/auswahl', {
+      'titel': titel,
+      'eintraege': eintraege,
+      'mehrfach': false,
+    }, aufruf: aufruf);
+    if (json['abgebrochen'] == true) return null;
+    final werte = json['gewaehlt'];
+    if (werte is! List ||
+        werte.length != 1 ||
+        werte.single is! int ||
+        (werte.single as int) < 0 ||
+        (werte.single as int) >= eintraege.length) {
+      throw const KontextFehler(
+        'moocp returned an invalid selection. Nothing changed.',
+      );
+    }
+    return werte.single as int;
+  }
+
+  /// Meldet ausschließlich Erreichbarkeit und Anzahl offener Schreibvorgänge.
+  Future<void> zustand({required bool erreichbar, required int offen}) async {
+    await _anMoocp(
+      '/v1/zustand',
+      {
+        'zustand': !erreichbar
+            ? 'problem'
+            : offen > 0
+            ? 'hinweis'
+            : 'in_ordnung',
+        'text': [
+          if (!erreichbar) 'Kontextbereich nicht erreichbar.',
+          if (offen > 0) '$offen nicht gespeicherte Schreibvorgänge.',
+        ].join(' '),
+      },
+      aufruf: null,
+      ohneAufruf: true,
+      zeitgrenze: const Duration(seconds: 3),
+    );
+  }
+
   /// Eine Anfrage an die App für Plugins: Der Schlüssel des Plugins und das Token
   /// des Aufrufs gehen nur an diese Adresse. Liefert die Antwort als Objekt.
   Future<Map<String, dynamic>> _anMoocp(
     String pfad,
     Map<String, Object?> daten, {
     required String? aufruf,
+    bool ohneAufruf = false,
+    Duration? zeitgrenze,
   }) async {
     final ziel = adresse();
     if (ziel == null) {
@@ -75,40 +124,43 @@ class AppAnschluss {
         'moocp named no address for plugins; nothing was written.',
       );
     }
-    if (aufruf == null || aufruf.isEmpty) {
+    if (!ohneAufruf && (aufruf == null || aufruf.isEmpty)) {
       throw const KontextFehler(
         'The call carries no token from moocp; nothing was written.',
       );
     }
     final http = HttpClient();
     try {
-      final anfrage = await http.postUrl(ziel.resolve(pfad));
-      anfrage.headers
-        ..set(HttpHeaders.authorizationHeader, 'Bearer $schluessel')
-        ..set('Moocp-Aufruf', aufruf)
-        ..contentType = ContentType.json;
-      anfrage.add(utf8.encode(jsonEncode(daten)));
-      final antwort = await anfrage.close();
-      final text = await utf8.decoder.bind(antwort).join();
-      if (antwort.statusCode != HttpStatus.ok) {
-        throw KontextFehler(
-          'moocp refused the request (HTTP ${antwort.statusCode}); nothing was written.',
-        );
-      }
-      final Object? json;
-      try {
-        json = jsonDecode(text);
-      } on FormatException {
-        throw const KontextFehler(
-          'moocp gave an unreadable answer; nothing was written.',
-        );
-      }
-      if (json is! Map) {
-        throw const KontextFehler(
-          'moocp gave an unreadable answer; nothing was written.',
-        );
-      }
-      return json.cast<String, dynamic>();
+      final arbeit = () async {
+        final anfrage = await http.postUrl(ziel.resolve(pfad));
+        anfrage.headers
+          ..set(HttpHeaders.authorizationHeader, 'Bearer $schluessel')
+          ..contentType = ContentType.json;
+        if (aufruf != null) anfrage.headers.set('Moocp-Aufruf', aufruf);
+        anfrage.add(utf8.encode(jsonEncode(daten)));
+        final antwort = await anfrage.close();
+        final text = await utf8.decoder.bind(antwort).join();
+        if (antwort.statusCode != HttpStatus.ok) {
+          throw KontextFehler(
+            'moocp refused the request (HTTP ${antwort.statusCode}); nothing was written.',
+          );
+        }
+        final Object? json;
+        try {
+          json = jsonDecode(text);
+        } on FormatException {
+          throw const KontextFehler(
+            'moocp gave an unreadable answer; nothing was written.',
+          );
+        }
+        if (json is! Map) {
+          throw const KontextFehler(
+            'moocp gave an unreadable answer; nothing was written.',
+          );
+        }
+        return json.cast<String, dynamic>();
+      }();
+      return await (zeitgrenze == null ? arbeit : arbeit.timeout(zeitgrenze));
     } on IOException {
       throw const KontextFehler(
         'moocp is not reachable at its address for plugins; nothing was written.',
