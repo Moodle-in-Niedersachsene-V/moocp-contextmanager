@@ -3,8 +3,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import 'fensterarchiv.dart';
-
 /// Das Einstellungsfenster (E8): ein eigenes Programm, das mit dem Plugin
 /// ausgeliefert wird. Das Plugin startet es, wenn die Einstellungen fehlen, wenn
 /// der Ort nicht antwortet (einmal je Ausfall) oder auf Wunsch der KI über
@@ -15,36 +13,28 @@ class Einstellungsfenster {
     required this.einstellungen,
     Future<Process> Function(String programm, List<String> argumente)? starten,
     Future<String?> Function(int pid)? befehlszeile,
-    Future<void> Function()? vorbereiten,
     this.wartezeit = const Duration(seconds: 1),
   }) : _starten = starten ?? _echtStarten,
        _befehlszeile = befehlszeile ?? _echteBefehlszeile,
-       _vorbereiten = vorbereiten,
        _pidDatei = File(p.join(p.dirname(einstellungen.path), 'fenster.pid'));
 
-  /// Das Fenster, wie das Plugin es ausliefert. Unter Linux liegt es als Bündel
-  /// im Ordner `einstellungsfenster` neben dem Programm des Plugins. Auf dem Mac
-  /// liegt es als Archiv dort (E11) und wird vor jedem Start frisch in den
-  /// Datenordner neben [einstellungen] ausgepackt.
+  /// Das Fenster liegt im installierten Plugin-Ordner, auf dem Mac als
+  /// unverändertes App-Bündel mit relativen Framework-Verknüpfungen (E13).
   factory Einstellungsfenster.standard({required File einstellungen}) {
     final pluginOrdner = p.dirname(Platform.resolvedExecutable);
-    if (Platform.isMacOS) {
-      final ziel = Directory(p.join(einstellungen.parent.path, 'einstellungsfenster'));
-      return Einstellungsfenster(
-        programm: fensterProgrammIn(ziel),
-        einstellungen: einstellungen,
-        vorbereiten: () => packeFensterAus(
-          archiv: File(p.join(pluginOrdner, fensterArchivName)),
-          ziel: ziel,
-        ),
-      );
-    }
     return Einstellungsfenster(
-      programm: p.join(
+      programm: p.joinAll([
         pluginOrdner,
         'einstellungsfenster',
-        Platform.isWindows ? 'kontext_einstellungen.exe' : 'kontext_einstellungen',
-      ),
+        if (Platform.isMacOS) ...[
+          'kontext_einstellungen.app',
+          'Contents',
+          'MacOS',
+        ],
+        Platform.isWindows
+            ? 'kontext_einstellungen.exe'
+            : 'kontext_einstellungen',
+      ]),
       einstellungen: einstellungen,
     );
   }
@@ -64,10 +54,6 @@ class Einstellungsfenster {
   /// Die Kommandozeile eines Prozesses; null, wenn es ihn nicht gibt. Wirft
   /// [BefehlszeilenFehler], wenn sich das nicht feststellen lässt.
   final Future<String?> Function(int pid) _befehlszeile;
-
-  /// Was vor jedem Start geschieht, nachdem ein Rest beendet ist (auf dem Mac:
-  /// das Archiv auspacken). Wirft [FensterVorbereitungsFehler].
-  final Future<void> Function()? _vorbereiten;
 
   // Die Pid des offenen Fensters steht im Datenordner neben den Einstellungen.
   // Sie überlebt ein Plugin, das ohne Aufräumen endet (Absturz, SIGKILL): Der
@@ -97,7 +83,10 @@ class Einstellungsfenster {
   /// Auf Wunsch (`context_fenster`): öffnet das Fenster, wenn es nicht offen ist.
   Future<FensterErgebnis> oeffnen() async {
     if (_prozess != null) {
-      return const FensterErgebnis(FensterStand.lauft, 'The settings window is already open.');
+      return const FensterErgebnis(
+        FensterStand.lauft,
+        'The settings window is already open.',
+      );
     }
     return _start();
   }
@@ -142,7 +131,8 @@ class Einstellungsfenster {
 
   Future<void> _loeschePid() async {
     try {
-      if (FileSystemEntity.isLinkSync(_pidDatei.path) || _pidDatei.existsSync()) {
+      if (FileSystemEntity.isLinkSync(_pidDatei.path) ||
+          _pidDatei.existsSync()) {
         await _pidDatei.delete();
       }
     } on FileSystemException {
@@ -172,7 +162,19 @@ class Einstellungsfenster {
       z = z.toLowerCase().replaceFirst('"', '').replaceFirst('"', '');
     }
     final soll = Platform.isWindows ? programm.toLowerCase() : programm;
-    return (z == soll || z.startsWith('$soll ')) && z.contains('--einstellungen');
+    // Ein Fenster von 0.1.1 lief aus dem Datenordner. Es wird nur beendet,
+    // niemals erneut gestartet; der neue Stand läuft aus dem Plugin-Bündel.
+    final alt = p.join(
+      p.dirname(einstellungen.path),
+      'einstellungsfenster',
+      'kontext_einstellungen.app',
+      'Contents',
+      'MacOS',
+      'kontext_einstellungen',
+    );
+    final programme = [soll, if (!Platform.isWindows) alt];
+    return programme.any((pfad) => z == pfad || z.startsWith('$pfad ')) &&
+        z.contains('--einstellungen');
   }
 
   Future<bool> _lebt(int pid) async => await _befehlszeile(pid) != null;
@@ -220,7 +222,10 @@ class Einstellungsfenster {
     if (_endet) return Future.value(_nichtGestartet);
     if (_prozess != null || _startet) {
       return Future.value(
-        const FensterErgebnis(FensterStand.lauft, 'The settings window is already open.'),
+        const FensterErgebnis(
+          FensterStand.lauft,
+          'The settings window is already open.',
+        ),
       );
     }
     // Gesetzt, bevor etwas wartet: Ein zweiter Aufruf, der während des Wartens
@@ -236,19 +241,10 @@ class Einstellungsfenster {
       if (grund != null) {
         return FensterErgebnis(FensterStand.nichtGestartet, grund);
       }
-      // Erst nach dem Aufräumen: Das Auspacken ersetzt die Dateien, aus denen
-      // ein Rest liefe.
-      final vorbereiten = _vorbereiten;
-      if (vorbereiten != null) {
-        try {
-          await vorbereiten();
-        } on FensterVorbereitungsFehler catch (e) {
-          // Der Grund geht nur in die Fehlerausgabe des Plugins, nicht zur KI.
-          stderr.writeln('context: settings window: ${e.grund}');
-          return _nichtAusgepackt;
-        }
-      }
-      prozess = await _starten(programm, ['--einstellungen', einstellungen.path]);
+      prozess = await _starten(programm, [
+        '--einstellungen',
+        einstellungen.path,
+      ]);
     } on ProcessException catch (e) {
       stderr.writeln('context: settings window: $e');
       return _nichtGestartet;
@@ -282,26 +278,10 @@ const _nichtGestartet = FensterErgebnis(
   FensterStand.nichtGestartet,
   'The settings window could not be started. Ask the teacher to open it from the plugin folder.',
 );
-// Ohne den Grund: Er nennt Pfade des Rechners, und die gehören nicht zur KI.
-const _nichtAusgepackt = FensterErgebnis(
-  FensterStand.nichtGestartet,
-  'The settings window could not be unpacked from the plugin folder. Ask the teacher to reinstall the plugin.',
-);
 const _restBleibt =
     'The settings window could not be started: an earlier settings window of the plugin is still open and did not end. Ask the teacher to close it.';
 const _restNichtGeprueft =
     'The settings window could not be started: an earlier settings window may still be open and could not be checked (the system tool ps failed). Ask the teacher to close it.';
-
-/// Das Vorbereiten des Fensters vor dem Start ist gescheitert; [grund] nennt
-/// die Ursache für das Protokoll, nie für die KI.
-class FensterVorbereitungsFehler implements Exception {
-  const FensterVorbereitungsFehler(this.grund);
-
-  final String grund;
-
-  @override
-  String toString() => 'FensterVorbereitungsFehler: $grund';
-}
 
 /// Die Kommandozeile eines Prozesses ließ sich nicht feststellen (`ps` fehlt oder
 /// scheitert), anders als "es gibt den Prozess nicht".
