@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Behoben: Bereits gespeicherte Anhänge werden auch ohne abschließenden Zeilenumbruch im Auftrag aus dem Ausstand entfernt, ohne sie doppelt anzuhängen.
+
 - Behoben: Bereits bytegleich gespeicherte Schreibvorgänge verschwinden bei der Wiederholung aus dem Ausstand, ohne erneut zu schreiben. Abweichende Dateien bleiben unverändert; für Journale wird kein Ersetzen mehr empfohlen.
 
 ## 0.1.1

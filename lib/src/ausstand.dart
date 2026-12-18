@@ -277,7 +277,9 @@ Future<List<Wiederholung>> wiederholeAusstand({
       if (a.version == null) {
         final vorhanden = await speicher.holeInhalt(a.pfad);
         if (vorhanden != null) {
-          final erwartet = utf8.encode(a.inhalt);
+          final erwartet = a.anhaengen
+              ? Kontextspeicher.anhangBytes(a.inhalt)
+              : utf8.encode(a.inhalt);
           final gleich =
               vorhanden.bytes.length == erwartet.length &&
               Iterable<int>.generate(erwartet.length)

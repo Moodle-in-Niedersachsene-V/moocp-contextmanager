@@ -113,49 +113,40 @@ void _tests(Ortsart art) {
     },
   );
 
-  for (final journal in [false, true]) {
-    for (final identisch in [false, true]) {
+  for (final ersetzen in [false, true]) {
+    for (final zeilenende in [false, true]) {
       test(
-        'existing ${journal ? "journal" : "file"} with '
-        '${identisch ? "identical" : "differing"} bytes never appends twice',
+        '${ersetzen ? "replace" : "create"} keeps exact equality without newline normalization: '
+        '${zeilenende ? "newline differs" : "identical bytes"}',
         () async {
           final p = await laufendesPlugin();
-          final zielPfad = journal ? 'journal/2026-11-17.md' : 'notes.md';
           await ortAusfallen();
           await p.werkzeug(
-            'context_append',
+            'context_write',
             schreiben(
-              pfadArg: zielPfad,
-              inhalt: 'Grüße\n',
-              art: journal ? 'journal' : 'new_file',
+              pfadArg: 'plan.md',
+              inhalt: 'Grüße',
+              art: 'plan_change',
+              version: ersetzen ? versionHallo : null,
             ),
           );
           await ortWiederherstellen();
-          final ziel = File(datei(zielPfad));
-          await ziel.parent.create(recursive: true);
-          final bytes = utf8.encode(identisch ? 'Grüße\n' : 'Grüße\r\n');
-          await ziel.writeAsBytes(bytes);
+          final ziel = File(datei('plan.md'));
+          final inhalt = zeilenende ? 'Grüße\n' : 'Grüße';
+          await ziel.writeAsString(inhalt);
           final vorher = (await ziel.stat()).modified;
-          for (var i = 0; i < 2; i++) {
-            final text = PluginProzess.text(
-              await p.werkzeug('context_start', {'wiederholen': true}),
-            );
-            expect(text, isNot(contains('replace')));
-            if (identisch) {
-              expect(
-                text,
-                contains(
-                  i == 0 ? 'already saved and verified' : 'nothing pending',
-                ),
-              );
-              expect(ausstandDateien(), isEmpty);
-            } else {
-              expect(text, contains('Kept as pending'));
-              expect(ausstandDateien(), hasLength(1));
-            }
-            expect(await ziel.readAsBytes(), bytes);
-            expect((await ziel.stat()).modified, vorher);
+          final text = PluginProzess.text(
+            await p.werkzeug('context_start', {'wiederholen': true}),
+          );
+          if (!ersetzen && !zeilenende) {
+            expect(text, contains('already saved and verified'));
+            expect(ausstandDateien(), isEmpty);
+          } else {
+            expect(text, contains('Kept as pending'));
+            expect(ausstandDateien(), hasLength(1));
           }
+          expect(await ziel.readAsString(), inhalt);
+          expect((await ziel.stat()).modified, vorher);
           expect(p.app.freigaben, isEmpty);
           expect(
             p.webdav?.protokoll.where((r) => r.startsWith('PUT ')) ?? [],
@@ -163,6 +154,61 @@ void _tests(Ortsart art) {
           );
         },
       );
+    }
+  }
+
+  for (final inhalt in ['Grüße\n', 'Grüße']) {
+    for (final journal in [false, true]) {
+      for (final identisch in [false, true]) {
+        test(
+          'append ${inhalt.endsWith('\n') ? "with" : "without"} trailing newline: existing ${journal ? "journal" : "file"} with '
+          '${identisch ? "identical" : "differing"} bytes never appends twice',
+          () async {
+            final p = await laufendesPlugin();
+            final zielPfad = journal ? 'journal/2026-11-17.md' : 'notes.md';
+            await ortAusfallen();
+            await p.werkzeug(
+              'context_append',
+              schreiben(
+                pfadArg: zielPfad,
+                inhalt: inhalt,
+                art: journal ? 'journal' : 'new_file',
+              ),
+            );
+            await ortWiederherstellen();
+            final ziel = File(datei(zielPfad));
+            await ziel.parent.create(recursive: true);
+            final bytes = utf8.encode(identisch ? 'Grüße\n' : 'Grüße\r\n');
+            await ziel.writeAsBytes(bytes);
+            final vorher = (await ziel.stat()).modified;
+            for (var i = 0; i < 2; i++) {
+              final text = PluginProzess.text(
+                await p.werkzeug('context_start', {'wiederholen': true}),
+              );
+              expect(text, isNot(contains('replace')));
+              if (identisch) {
+                expect(
+                  text,
+                  contains(
+                    i == 0 ? 'already saved and verified' : 'nothing pending',
+                  ),
+                );
+                expect(ausstandDateien(), isEmpty);
+              } else {
+                expect(text, contains('Kept as pending'));
+                expect(ausstandDateien(), hasLength(1));
+              }
+              expect(await ziel.readAsBytes(), bytes);
+              expect((await ziel.stat()).modified, vorher);
+            }
+            expect(p.app.freigaben, isEmpty);
+            expect(
+              p.webdav?.protokoll.where((r) => r.startsWith('PUT ')) ?? [],
+              isEmpty,
+            );
+          },
+        );
+      }
     }
   }
 
