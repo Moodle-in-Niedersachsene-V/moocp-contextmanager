@@ -1,14 +1,11 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.2.0
 
 - Dokumentation: Die README erklärt den Stand für 0.2.0 mit Installation, Beispielen, Ausstandsentscheidungen und Informationen für Administration und Datenschutz.
-
 - Neu: Die Lehrkraft entscheidet in moocp über nicht gespeicherte Schreibvorgänge: an vorhandene Journale anhängen oder unter „verworfen“ aufbewahren. Die Plugin-Liste meldet einen nicht erreichbaren Kontextbereich und die Anzahl offener Schreibvorgänge.
 - Neu: Auf dem Mac öffnet sich das Einstellungsfenster direkt aus dem installierten App-Bündel; Installer und Update-ZIP erhalten seine Verknüpfungen, das Auspacken vor jedem Öffnen entfällt.
-
 - Behoben: Bereits gespeicherte Anhänge werden auch ohne abschließenden Zeilenumbruch im Auftrag aus dem Ausstand entfernt, ohne sie doppelt anzuhängen.
-
 - Behoben: Bereits bytegleich gespeicherte Schreibvorgänge verschwinden bei der Wiederholung aus dem Ausstand, ohne erneut zu schreiben. Abweichende Dateien bleiben unverändert; für Journale wird kein Ersetzen mehr empfohlen.
 - Neu: Releases liefern zusätzlich ein ZIP mit Prüfsumme je System für Installation und Updates über moocp; alle zwölf Dateien werden gemeinsam veröffentlicht. Unter Windows beschreibt die Installationsanleitung den verbleibenden Deinstallationseintrag nach einem ZIP-Update.
 - Neu: Das Plugin nutzt moocps Plugin-Schnittstelle 2; „Einstellungen öffnen“ in moocp und die KI-Aktion `context_fenster` öffnen das Fenster ohne Einstellungswerte in der Antwort. Beim Beenden von moocp schließt auch ein nicht reagierendes Fenster innerhalb der Frist.

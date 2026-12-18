@@ -1,10 +1,10 @@
 # E8 Einstellungsfenster
 
-Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ergänzt E4 (Schlüsselbund) und E5 (Ordnerwahl); die Schnittstelle der App steht in E35 von moocp.
+Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ergänzt E4 (Schlüsselbund) und E5 (Ordnerwahl); die Schnittstelle der App steht in E42 von moocp.
 
 ## Entscheidung
 
-**Eigenes Fenster.** Die Einrichtung läuft in einem eigenen Flutter-Programm (`fenster/`), das `bauen.sh` in den Plugin-Ordner unter `einstellungsfenster/` legt. Die Dialoge der App reichen dafür nicht: Sie kennen kein verdecktes Feld, keine Gruppe aus Art, Adresse, Benutzer und Passwort und kein Ergebnis einer Prüfung, das neben den Feldern stehen bleibt (A1, „ein eigenes Fenster nur, wo ein Dialog der App nicht reicht“).
+**Eigenes Fenster.** Die Einrichtung läuft in einem eigenen Flutter-Programm (`fenster/`), das `bauen.sh` bzw. `bauen.ps1` in den Plugin-Ordner unter `einstellungsfenster/` legt. Die Dialoge der App reichen dafür nicht: Sie kennen kein verdecktes Feld, keine Gruppe aus Art, Adresse, Benutzer und Passwort und kein Ergebnis einer Prüfung, das neben den Feldern stehen bleibt (A1, „ein eigenes Fenster nur, wo ein Dialog der App nicht reicht“).
 
 **Wann es sich öffnet.** Das Plugin öffnet das Fenster
 - beim Start, wenn keine Einstellungsdatei da ist;
@@ -21,9 +21,9 @@ Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). 
 
 **Meldungen.** Das Fenster zeigt deutsche Meldungen. Die Übersetzung hängt an den englischen Meldungen des Plugins, und ein Test prüft jede Zuordnung gegen den echten Fehler, damit eine geänderte Meldung nicht still auf Englisch fällt. Eine unbekannte Meldung bekommt einen allgemeinen deutschen Satz ohne Rohtext.
 
-**Schlüsselbund schreiben.** Linux über `secret-tool store` mit dem Passwort auf der Standardeingabe; macOS über `security -i`, damit das Passwort nie in einer Kommandozeile steht.
+**Schlüsselbund schreiben.** Linux über `secret-tool store` mit dem Passwort auf der Standardeingabe; macOS über `security -i`, damit das Passwort nie in einer Kommandozeile steht; Windows über die Anmeldeinformationsverwaltung ([E12](0012-installer-und-release-bau.md)).
 
-**Plattformen.** Das Fenster gibt es für Linux und macOS. Unter Linux legt `bauen.sh` es als Ordner `einstellungsfenster/` in den Plugin-Ordner, auf dem Mac als Archiv ([E11](0011-einstellungsfenster-auf-dem-mac.md)).
+**Plattformen.** Das Fenster gibt es für Linux, Windows und macOS. Es liegt unter `einstellungsfenster/` im Plugin-Ordner: unter Linux als Flutter-Bau, unter Windows als `kontext_einstellungen.exe` mit seinen Bibliotheken ([E12](0012-installer-und-release-bau.md)), auf dem Mac als unverändertes App-Bündel mit relativen Framework-Verknüpfungen ([E11](0011-einstellungsfenster-auf-dem-mac.md)).
 
 ## Verworfen
 
