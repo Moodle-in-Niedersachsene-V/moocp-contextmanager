@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Dokumentation: Die README erklärt den Stand für 0.2.0 mit Installation, Beispielen, Ausstandsentscheidungen und Informationen für Administration und Datenschutz.
+
 - Neu: Die Lehrkraft entscheidet in moocp über nicht gespeicherte Schreibvorgänge: an vorhandene Journale anhängen oder unter „verworfen“ aufbewahren. Die Plugin-Liste meldet einen nicht erreichbaren Kontextbereich und die Anzahl offener Schreibvorgänge.
 - Neu: Auf dem Mac öffnet sich das Einstellungsfenster direkt aus dem installierten App-Bündel; Installer und Update-ZIP erhalten seine Verknüpfungen, das Auspacken vor jedem Öffnen entfällt.
 
