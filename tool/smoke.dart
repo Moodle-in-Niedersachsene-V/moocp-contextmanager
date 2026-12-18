@@ -33,6 +33,18 @@ Future<void> main(List<String> argumente) async {
   final beschreibung = File(p.join(ordner, 'plugin.json'));
   if (!beschreibung.existsSync()) _fehl('plugin.json fehlt in $ordner');
   final json = jsonDecode(beschreibung.readAsStringSync()) as Map<String, dynamic>;
+  if (json['schnittstelle'] != 2 || json['werkzeuge'] != true) {
+    _fehl('Plugin muss Schnittstelle 2 und Werkzeuge deklarieren');
+  }
+  final aktionen = (json['aktionen'] as List).cast<Map>();
+  if (!aktionen.any(
+    (a) =>
+        a['kennung'] == 'fenster' &&
+        a['fuerKi'] == true &&
+        a['text'] == 'Einstellungen öffnen',
+  )) {
+    _fehl('Einstellungsaktion fehlt');
+  }
   final programm = json['programm'] as String;
   final skills = (json['skills'] as List).cast<String>();
   final fenster = Platform.isMacOS
@@ -102,16 +114,21 @@ Future<void> main(List<String> argumente) async {
     }
     _ok('Plugin startet, context_start und context_read lesen den Kontextbereich');
 
-    // 4. Einstellungsfenster: öffnet sich und bleibt offen (ein zweiter Aufruf
-    // sagt „already open“, solange der Prozess lebt).
-    final auf = await mcp.werkzeug('context_settings', {});
-    if (!auf.contains('is open')) _fehl('Einstellungsfenster öffnet nicht: $auf');
+    // 4. moocp öffnet das Fenster über die Aktion, ohne Werte zurückzubekommen.
+    await mcp.aktion('fenster');
+    final pidDatei = File(p.join(daten.path, 'fenster.pid'));
+    if (!pidDatei.existsSync()) _fehl('Einstellungsfenster hat keine Pid');
+    final fensterPid = pidDatei.readAsStringSync();
     await Future<void>.delayed(const Duration(seconds: 6));
-    final noch = await mcp.werkzeug('context_settings', {});
-    if (!noch.contains('already open')) {
-      _fehl('Einstellungsfenster endete nach dem Start: $noch');
+    await mcp.aktion('fenster');
+    if (pidDatei.readAsStringSync() != fensterPid) {
+      _fehl('Einstellungsfenster endete oder wurde doppelt geöffnet');
     }
     _ok('Einstellungsfenster geöffnet und nach 6 Sekunden noch offen');
+    await mcp.ende();
+    await plugin.exitCode.timeout(const Duration(seconds: 3));
+    if (pidDatei.existsSync())
+      _fehl('Fenster wurde beim Ende nicht aufgeräumt');
   } finally {
     plugin?.kill();
     // Das Fenster endet mit dem Plugin (E8); unter Windows beendet kill() das
@@ -181,12 +198,19 @@ class _Mcp {
       'protocolVersion': '2025-06-18',
       'capabilities': {
         'experimental': {
-          'moocp': {'schnittstelle': 1, 'adresse': 'http://127.0.0.1:1'},
+          'moocp': {'schnittstelle': 2, 'adresse': 'http://127.0.0.1:1'},
         },
       },
       'clientInfo': {'name': 'smoke', 'version': '1.0.0'},
     }, warten: true);
     await _anfrage('notifications/initialized', null);
+  }
+
+  Future<void> ende() => _anfrage('notifications/moocp/ende', null);
+
+  Future<void> aktion(String kennung) async {
+    final r = await _anfrage('moocp/aktion', {'kennung': kennung});
+    if (r.isNotEmpty) _fehl('Aktion muss nur Erfolg ohne Werte liefern: $r');
   }
 
   Future<String> werkzeug(String name, Map<String, Object?> argumente) async {

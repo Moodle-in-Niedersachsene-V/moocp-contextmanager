@@ -1,6 +1,6 @@
 # E13 Plugin-Schnittstelle Version 2
 
-Status: beschlossen, noch nicht umgesetzt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ändert [E8](0008-einstellungsfenster.md), [E11](0011-einstellungsfenster-auf-dem-mac.md) und [E12](0012-installer-und-release-bau.md) dort, wo diese ADR es sagt. Die Schnittstelle selbst beschreiben E42 und `docs/plugins/` von moocp.
+Status: Schnittstelle und Fensteraktion gelten; Ausstand, Zustandsmeldung und Auslieferung noch nicht umgesetzt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ändert [E8](0008-einstellungsfenster.md), [E11](0011-einstellungsfenster-auf-dem-mac.md) und [E12](0012-installer-und-release-bau.md) dort, wo diese ADR es sagt. Die Schnittstelle selbst beschreiben E42 und `docs/plugins/` von moocp.
 
 ## Entscheidung
 

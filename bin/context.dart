@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:contextmanager/src/einstellungen.dart';
 import 'package:contextmanager/src/einstellungsfenster.dart';
 import 'package:contextmanager/src/server.dart';
+import 'package:mcp_dart/mcp_dart.dart';
 
 const schluesselVariable = 'MOOCP_PLUGIN_SCHLUESSEL';
 
@@ -34,14 +35,11 @@ Future<void> main(List<String> argumente) async {
   final fensterProgramm = _wert(argumente, '--fenster');
   final fenster = fensterProgramm == null
       ? Einstellungsfenster.standard(einstellungen: einstellungen)
-      : Einstellungsfenster(programm: fensterProgramm, einstellungen: einstellungen);
-  final server = kontextServer(
-    port: port,
-    schluessel: schluessel,
-    einstellungen: einstellungen,
-    fenster: fenster,
-  );
-  await server.start();
+      : Einstellungsfenster(
+          programm: fensterProgramm,
+          einstellungen: einstellungen,
+        );
+  late final StreamableMcpServer server;
   // Das Fenster endet mit dem Plugin, auf jedem Weg des Endes (E8). exit(0)
   // läuft immer, auch wenn das Aufräumen scheitert.
   var endet = false;
@@ -55,6 +53,15 @@ Future<void> main(List<String> argumente) async {
       exit(0);
     }
   }
+
+  server = kontextServer(
+    port: port,
+    schluessel: schluessel,
+    einstellungen: einstellungen,
+    fenster: fenster,
+    beenden: enden,
+  );
+  await server.start();
 
   // Vor dem Öffnen des Fensters: Ein Signal, das gleich danach kommt, darf das
   // Fenster nicht zurücklassen.
