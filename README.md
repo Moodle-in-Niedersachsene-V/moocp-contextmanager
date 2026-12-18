@@ -59,6 +59,13 @@ wurde. Das Plugin gibt es für diese Systeme und Prozessoren:
 | macOS | `context_setup_<Version>.pkg` | Apple Silicon (arm64) |
 | Linux (Debian 13 und ähnliche) | `context_linux_x64_<Version>.tar.gz` | x64 |
 
+Für „Plugin aus Datei installieren“ und moocps Update-Suche gibt es außerdem
+`context_linux_x64_<Version>.zip`, `context_windows_x64_<Version>.zip` und
+`context_macos_arm64_<Version>.zip`, jeweils mit `.zip.sha256`. Das ZIP wird in
+moocp ausgewählt; es enthält den fertigen Plugin-Ordner ohne zusätzlichen
+übergeordneten Ordner. Auf dem Mac bleibt das Einstellungsfenster darin vorerst
+als verschachteltes Archiv.
+
 Zu jeder Datei gibt es eine `.sha256` mit ihrer Prüfsumme. Ein Installer ersetzt
 eine ältere Version ganz; Einstellungen und das Passwort im Schlüsselbund bleiben.
 moocp fragt beim nächsten Start nach der Zustimmung zur neuen Version. Skills
@@ -91,6 +98,18 @@ Er beendet nie ein Programm. Entfernen: unter „Installierte Apps“ den Eintra
 `%APPDATA%\moocp-contextmanager`, das Passwort in der Anmeldeinformationsverwaltung
 von Windows (Eintrag `moocp-contextmanager:<Benutzer>@<Adresse>`); wer alles
 entfernen will, löscht auch diese.
+
+Nach einem Update oder einer Installation aus ZIP ersetzt moocp den gesamten
+Plugin-Ordner. War das Plugin zuvor per EXE installiert, fehlt dadurch dessen
+`uninstall.exe`, der Eintrag unter „Installierte Apps“ bleibt aber stehen.
+Das Plugin kann diesen Austausch vor seinem nächsten Start nicht bereinigen;
+auch eine Entfernung in moocp startet das Plugin nicht. Die Lücke ist bei
+[moocp gemeldet](https://github.com/Moodle-in-Niedersachsene-V/moocp/issues/101).
+Zum sauberen Deinstallieren moocp schließen, den EXE-Installer derselben Version
+aus dem Release erneut ausführen und danach „moocp-Plugin Kontextbereich“ unter
+„Installierte Apps“ deinstallieren. Einstellungen und Passwort bleiben dabei
+wie oben beschrieben erhalten. Eine reine ZIP-Installation legt keinen solchen
+Windows-Eintrag an.
 
 ### Installation unter Linux
 
@@ -433,23 +452,32 @@ libjsoncpp-dev`); `bash installer_linux.sh` baut
 
 `.github/workflows/release.yml` baut auf den Runnern der Systeme selbst (Linux
 x64, Windows x64, macOS arm64), mit Flutter 3.50.0 und den Sperrdateien
-(`--enforce-lockfile`). Jeder Lauf prüft Analyse und Tests, baut den Installer,
+(`--enforce-lockfile`). Jeder Lauf prüft Analyse und Tests, baut Installer und ZIP,
 installiert ihn wie die Lehrkraft (`tool/smoke.sh`) und prüft den installierten
 Ordner (`tool/smoke.dart`); unter Linux läuft das Archiv zusätzlich auf einem
-sauberen Debian 13.
+sauberen Debian 13. Zusätzlich entpackt jeder Runner sein ZIP und prüft diesen
+Ordner mit demselben Smoke-Test; auf Unix werden die Ausführungsrechte geprüft.
+`python3 -m unittest tool/release_zip_test.py` prüft den ZIP-Vertrag ohne SDK-Bau.
+`python3 tool/release_zip.py build/context <System> dist` packt einen bereits
+gebauten Ordner (`linux_x64`, `windows_x64` oder `macos_arm64`) samt Prüfsumme.
 
-- **Release:** Wer ein Release veröffentlicht, startet den Bau für den getaggten
+- **Release:** Das Pushen eines Versionstags startet den Bau für den getaggten
   Commit. Der Tag muss `v<Version>` heißen und zu `version` in `plugin.json` und in
   beiden `pubspec.yaml` passen, sonst bricht der Lauf ab. Haben alle drei Systeme
-  bestanden, hängt der Lauf die drei Installer und ihre `.sha256` an dieses Release;
-  fehlt eines, passiert nichts. Neue Version: `version` in `plugin.json`,
-  `pubspec.yaml` und `fenster/pubspec.yaml` zugleich erhöhen, mergen, Release mit
-  Tag `v<Version>` veröffentlichen. Schlägt ein Lauf fehl, lassen sich einzelne
+  bestanden, lädt der Lauf die drei Installer, drei ZIPs und sechs `.sha256` in
+  einen unveröffentlichten Release-Entwurf. Erst wenn dort genau diese zwölf
+  Dateien mit den gebauten Prüfsummen liegen, veröffentlicht er den Entwurf.
+  Fehlt ein System, wird kein Entwurf angelegt; ein abgebrochener Upload bleibt
+  unveröffentlicht. Neue Version: `version` in `plugin.json`,
+  `pubspec.yaml` und `fenster/pubspec.yaml` zugleich erhöhen, mergen und Tag
+  `v<Version>` pushen. Kein leeres Release vorab veröffentlichen.
+  Schlägt ein Lauf fehl, lassen sich einzelne
   Jobs erneut starten; sie bauen dieselbe Revision. Zeigt der Tag inzwischen
-  woandershin, bricht die Veröffentlichung ab.
+  woandershin, bricht die Veröffentlichung ab. Ein vorhandener Entwurf kann
+  vervollständigt werden; ein veröffentlichtes Release wird nicht verändert.
 - **Manuell:** Unter „Actions“ den Workflow „Installer bauen und
-  veröffentlichen“ mit einer Revision starten; die Installer liegen als Artefakte
+  veröffentlichen“ mit einer Revision starten; Installer und ZIPs liegen als Artefakte
   im Lauf, 14 Tage lang, und nichts wird veröffentlicht.
 - **Pull Request:** Er baut und prüft, ohne etwas zu veröffentlichen. Nur der Job
-  „publish“ hat Schreibrechte, und er läuft nur bei einem Release in diesem
+  „publish“ hat Schreibrechte, und er läuft nur bei einem Versionstag in diesem
   Repository.
