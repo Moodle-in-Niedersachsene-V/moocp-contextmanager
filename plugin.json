@@ -7,7 +7,7 @@
   "aktionen": [{"kennung": "ausstand", "text": "Nicht gespeicherte Schreibvorgänge …"}, {"kennung": "fenster", "text": "Einstellungen öffnen", "fuerKi": true}],
   "programm": "context.exe",
   "herkunft": "Plugin „context“ aus dem Repository Moodle-in-Niedersachsene-V/moocp-contextmanager",
-  "updateQuellen": [],
+  "updateQuellen": ["Moodle-in-Niedersachsene-V/moocp-contextmanager"],
   "zusatzadressen": [],
   "skills": ["context"],
   "wahlSkills": {},
