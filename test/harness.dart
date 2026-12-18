@@ -68,6 +68,16 @@ class FakeApp {
   final List<int?> auswahlAntworten = [];
   final List<Map<String, dynamic>> auswahlen = [];
   final List<Map<String, dynamic>> zustaende = [];
+  Completer<void>? zustandSperre;
+  final _zustandsmeldungen = StreamController<Map<String, dynamic>>.broadcast();
+
+  Future<void> warteAufZustand(Map<String, dynamic> erwartet) async {
+    bool passt(Map<String, dynamic> wert) => equals(erwartet).matches(wert, {});
+    if (zustaende.isNotEmpty && passt(zustaende.last)) return;
+    await _zustandsmeldungen.stream
+        .firstWhere(passt)
+        .timeout(const Duration(seconds: 10));
+  }
 
   /// Die Ordnerdialoge, die das Plugin geöffnet hat (Titel und Art).
   final List<Map<String, dynamic>> dialoge = [];
@@ -168,6 +178,8 @@ class PluginProzess {
       }
       if (anfrage.uri.path == '/v1/zustand') {
         app.zustaende.add((jsonDecode(koerper) as Map).cast<String, dynamic>());
+        app._zustandsmeldungen.add(app.zustaende.last);
+        await app.zustandSperre?.future;
         await _antworte(anfrage, HttpStatus.ok, {});
         return;
       }

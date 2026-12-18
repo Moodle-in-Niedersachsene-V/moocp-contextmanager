@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -104,6 +105,7 @@ class AppAnschluss {
       },
       aufruf: null,
       ohneAufruf: true,
+      zeitgrenze: const Duration(seconds: 3),
     );
   }
 
@@ -114,6 +116,7 @@ class AppAnschluss {
     Map<String, Object?> daten, {
     required String? aufruf,
     bool ohneAufruf = false,
+    Duration? zeitgrenze,
   }) async {
     final ziel = adresse();
     if (ziel == null) {
@@ -128,33 +131,36 @@ class AppAnschluss {
     }
     final http = HttpClient();
     try {
-      final anfrage = await http.postUrl(ziel.resolve(pfad));
-      anfrage.headers
-        ..set(HttpHeaders.authorizationHeader, 'Bearer $schluessel')
-        ..contentType = ContentType.json;
-      if (aufruf != null) anfrage.headers.set('Moocp-Aufruf', aufruf);
-      anfrage.add(utf8.encode(jsonEncode(daten)));
-      final antwort = await anfrage.close();
-      final text = await utf8.decoder.bind(antwort).join();
-      if (antwort.statusCode != HttpStatus.ok) {
-        throw KontextFehler(
-          'moocp refused the request (HTTP ${antwort.statusCode}); nothing was written.',
-        );
-      }
-      final Object? json;
-      try {
-        json = jsonDecode(text);
-      } on FormatException {
-        throw const KontextFehler(
-          'moocp gave an unreadable answer; nothing was written.',
-        );
-      }
-      if (json is! Map) {
-        throw const KontextFehler(
-          'moocp gave an unreadable answer; nothing was written.',
-        );
-      }
-      return json.cast<String, dynamic>();
+      final arbeit = () async {
+        final anfrage = await http.postUrl(ziel.resolve(pfad));
+        anfrage.headers
+          ..set(HttpHeaders.authorizationHeader, 'Bearer $schluessel')
+          ..contentType = ContentType.json;
+        if (aufruf != null) anfrage.headers.set('Moocp-Aufruf', aufruf);
+        anfrage.add(utf8.encode(jsonEncode(daten)));
+        final antwort = await anfrage.close();
+        final text = await utf8.decoder.bind(antwort).join();
+        if (antwort.statusCode != HttpStatus.ok) {
+          throw KontextFehler(
+            'moocp refused the request (HTTP ${antwort.statusCode}); nothing was written.',
+          );
+        }
+        final Object? json;
+        try {
+          json = jsonDecode(text);
+        } on FormatException {
+          throw const KontextFehler(
+            'moocp gave an unreadable answer; nothing was written.',
+          );
+        }
+        if (json is! Map) {
+          throw const KontextFehler(
+            'moocp gave an unreadable answer; nothing was written.',
+          );
+        }
+        return json.cast<String, dynamic>();
+      }();
+      return await (zeitgrenze == null ? arbeit : arbeit.timeout(zeitgrenze));
     } on IOException {
       throw const KontextFehler(
         'moocp is not reachable at its address for plugins; nothing was written.',

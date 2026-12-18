@@ -23,7 +23,7 @@ void registriereWerkzeuge(
   Ortszugang zugang,
   AppAnschluss app,
   Ausstand ausstand, {
-  required Future<void> Function() meldeZustand,
+  required void Function() meldeZustand,
 }) {
   Future<CallToolResult> ausfuehren(Future<String> Function() arbeit) =>
       _ausfuehren(arbeit).whenComplete(meldeZustand);
