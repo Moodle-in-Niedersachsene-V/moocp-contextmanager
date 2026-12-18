@@ -146,7 +146,10 @@ void main() => fuerJedenOrt((art) {
         ),
         contains('nothing pending'),
       );
-      await plugin.app.warteAufZustand({'zustand': 'in_ordnung', 'text': ''});
+      await plugin.app.warteAufZustand({
+        'zustand': 'in_ordnung',
+        'text': 'Kontextbereich erreichbar. Keine offenen Schreibvorgänge.',
+      });
     },
   );
   for (final antwort in ['abgelehnt', 'abgebrochen']) {
@@ -205,7 +208,10 @@ void main() => fuerJedenOrt((art) {
     });
     await plugin.wiederherstellen();
     await plugin.werkzeug('context_start', {});
-    await plugin.app.warteAufZustand({'zustand': 'in_ordnung', 'text': ''});
+    await plugin.app.warteAufZustand({
+      'zustand': 'in_ordnung',
+      'text': 'Kontextbereich erreichbar. Keine offenen Schreibvorgänge.',
+    });
     final tools = (await plugin.anfragen('tools/list', {}))['tools'] as List;
     expect(tools.map((e) => e['name']), isNot(contains('context_ausstand')));
   });
