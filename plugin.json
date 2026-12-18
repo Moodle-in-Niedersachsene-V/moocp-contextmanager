@@ -1,7 +1,7 @@
 {
   "name": "Kontextbereich",
   "kurzname": "context",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "schnittstelle": 2,
   "werkzeuge": true,
   "aktionen": [{"kennung": "ausstand", "text": "Nicht gespeicherte Schreibvorgänge …"}, {"kennung": "fenster", "text": "Einstellungen öffnen", "fuerKi": true}],

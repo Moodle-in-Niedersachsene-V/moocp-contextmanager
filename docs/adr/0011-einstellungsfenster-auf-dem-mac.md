@@ -1,6 +1,6 @@
 # E11 Einstellungsfenster auf dem Mac und Installer
 
-Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ergänzt [E8](0008-einstellungsfenster.md) für macOS; keine Ausnahme zu A1 bis A7. Die Prüfsumme der Zustimmung ist E35 von moocp.
+Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ergänzt [E8](0008-einstellungsfenster.md) für macOS; keine Ausnahme zu A1 bis A7. Die Prüfsumme der Zustimmung und die erlaubten relativen Verknüpfungen beschreibt E42 von moocp.
 
 ## Entscheidung
 
