@@ -70,8 +70,13 @@ ARBEIT="$(mktemp -d)"
 trap 'rm -rf "$ARBEIT"' EXIT
 # Das Ziel ist relativ zum Benutzerordner, denn das Paket installiert nur dort
 # (distribution.xml, domains).
+# Ohne Komponentenregeln sucht der Installer vorhandene Bündel auch außerhalb
+# des Plugin-Ordners (etwa den Flutter-Bau) und kann sie dort aktualisieren.
+# Das Fenster gehört samt Frameworks fest zum Plugin; nur das gesamte Bündel
+# wird als Komponente behandelt, nicht seine Frameworks einzeln.
 pkgbuild \
   --root "$BAU" \
+  --component-plist installer/macos/components.plist \
   --install-location "/Library/Application Support/moocp/plugins/$KURZNAME" \
   --identifier "$KENNUNG" \
   --version "$VERSION" \
