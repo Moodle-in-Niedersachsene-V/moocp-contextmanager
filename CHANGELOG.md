@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- Behoben: Die Zustandswarnung in moocp verschwindet nach Wiederherstellung des Kontextbereichs und Erledigung aller offenen Schreibvorgänge.
+
 - Behoben: Der Mac-Installer legt das Einstellungsfenster immer im Plugin-Ordner ab, auch wenn auf dem Rechner schon ein gleiches App-Bündel vorhanden ist.
 - Behoben: Eine hängende Zustandsmeldung an moocp verzögert keine Werkzeugantworten oder Ausstandsentscheidungen mehr. Anhangbelege werden nach erfolgreichem Speichern entfernt und beim Verwerfen mit aufbewahrt.
 - Dokumentation: Die README erklärt den Stand für 0.2.0 mit Installation, Beispielen, Ausstandsentscheidungen und Informationen für Administration und Datenschutz.

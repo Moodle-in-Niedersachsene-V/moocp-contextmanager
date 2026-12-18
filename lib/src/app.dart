@@ -99,6 +99,8 @@ class AppAnschluss {
             ? 'hinweis'
             : 'in_ordnung',
         'text': [
+          if (erreichbar && offen == 0)
+            'Kontextbereich erreichbar. Keine offenen Schreibvorgänge.',
           if (!erreichbar) 'Kontextbereich nicht erreichbar.',
           if (offen > 0) '$offen nicht gespeicherte Schreibvorgänge.',
         ].join(' '),

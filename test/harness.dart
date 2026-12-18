@@ -177,7 +177,16 @@ class PluginProzess {
         return;
       }
       if (anfrage.uri.path == '/v1/zustand') {
-        app.zustaende.add((jsonDecode(koerper) as Map).cast<String, dynamic>());
+        final daten = (jsonDecode(koerper) as Map).cast<String, dynamic>();
+        // moocp verlangt auch für in_ordnung einen nicht leeren Zustandstext.
+        final text = daten['text'];
+        if (text is! String || text.trim().isEmpty) {
+          await _antworte(anfrage, HttpStatus.badRequest, {
+            'fehler': 'text fehlt.',
+          });
+          return;
+        }
+        app.zustaende.add(daten);
         app._zustandsmeldungen.add(app.zustaende.last);
         await app.zustandSperre?.future;
         await _antworte(anfrage, HttpStatus.ok, {});
