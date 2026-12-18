@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 from pathlib import Path
 import zipfile
 
@@ -19,10 +20,15 @@ def main():
     args.ziel.mkdir(parents=True, exist_ok=True)
     archive = args.ziel / f"{manifest['kurzname']}_{args.system}_{manifest['version']}.zip"
     # ZipInfo.from_file speichert die Unix-Rechte der gebauten Programme mit.
-    # Das macOS-Fenster bleibt unverändert als verschachteltes Archiv erhalten.
+    # Verknüpfungen im macOS-Bündel bleiben Links, statt ihr Ziel zu kopieren.
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as zipped:
         for path in sorted(args.plugin.rglob('*')):
-            if path.is_file():
+            if path.is_symlink():
+                info = zipfile.ZipInfo(path.relative_to(args.plugin).as_posix())
+                info.create_system = 3
+                info.external_attr = (stat.S_IFLNK | 0o777) << 16
+                zipped.writestr(info, os.fsencode(os.readlink(path)))
+            elif path.is_file():
                 info = zipfile.ZipInfo.from_file(path, path.relative_to(args.plugin).as_posix())
                 # Windows kennt kein Unix-Ausführungsbit. Die exe-Endung wird
                 # deshalb auch in den portablen ZIP-Rechten abgebildet.

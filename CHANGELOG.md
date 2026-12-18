@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Neu: Auf dem Mac öffnet sich das Einstellungsfenster direkt aus dem installierten App-Bündel; Installer und Update-ZIP erhalten seine Verknüpfungen, das Auspacken vor jedem Öffnen entfällt.
+
 - Behoben: Bereits gespeicherte Anhänge werden auch ohne abschließenden Zeilenumbruch im Auftrag aus dem Ausstand entfernt, ohne sie doppelt anzuhängen.
 
 - Behoben: Bereits bytegleich gespeicherte Schreibvorgänge verschwinden bei der Wiederholung aus dem Ausstand, ohne erneut zu schreiben. Abweichende Dateien bleiben unverändert; für Journale wird kein Ersetzen mehr empfohlen.

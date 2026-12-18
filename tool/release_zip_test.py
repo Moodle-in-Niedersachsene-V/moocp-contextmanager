@@ -28,7 +28,6 @@ class ReleaseZipTest(unittest.TestCase):
             window.mkdir()
             (window / 'kontext_einstellungen').write_bytes(b'compiled window')
             (window / 'kontext_einstellungen').chmod(0o755)
-            (plugin / 'einstellungsfenster.zip').write_bytes(b'nested Mac bundle')
             skill = plugin / 'skills' / 'context'
             skill.mkdir(parents=True)
             (skill / 'SKILL.md').write_text('Context skill')
@@ -41,7 +40,7 @@ class ReleaseZipTest(unittest.TestCase):
                 self.assertEqual(set(zipped.namelist()), {
                     'plugin.json', 'context.exe',
                     'einstellungsfenster/kontext_einstellungen',
-                    'einstellungsfenster.zip', 'skills/context/SKILL.md',
+                    'skills/context/SKILL.md',
                 })
                 self.assertEqual(zipped.read('context.exe'), b'compiled program')
                 executables = ['context.exe']
@@ -49,9 +48,43 @@ class ReleaseZipTest(unittest.TestCase):
                     executables.append('einstellungsfenster/kontext_einstellungen')
                 for name in executables:
                     self.assertTrue(stat.S_IMODE(zipped.getinfo(name).external_attr >> 16) & 0o111)
-                self.assertEqual(zipped.read('einstellungsfenster.zip'), b'nested Mac bundle')
             self.assertEqual(archive.with_suffix('.zip.sha256').read_text(),
                              f'{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n')
+
+    @unittest.skipIf(os.name == 'nt', 'Framework links are built on macOS')
+    def test_macos_bundle_retains_relative_framework_links_after_unzip(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            plugin = root / 'plugin'
+            framework = plugin / 'einstellungsfenster/kontext_einstellungen.app/Contents/Frameworks/App.framework'
+            version = framework / 'Versions/A'
+            version.mkdir(parents=True)
+            (plugin / 'plugin.json').write_text('{"kurzname":"context","version":"0.1.1"}')
+            (version / 'App').write_bytes(b'framework binary')
+            (version / 'App').chmod(0o755)
+            (framework / 'Versions/Current').symlink_to('A', target_is_directory=True)
+            (framework / 'App').symlink_to('Versions/Current/App')
+            subprocess.run([
+                sys.executable, str(Path(__file__).with_name('release_zip.py')),
+                str(plugin), 'macos_arm64', str(root / 'dist'),
+            ], check=True)
+            archive = root / 'dist/context_macos_arm64_0.1.1.zip'
+            prefix = 'einstellungsfenster/kontext_einstellungen.app/Contents/Frameworks/App.framework/'
+            with zipfile.ZipFile(archive) as zipped:
+                self.assertEqual(set(zipped.namelist()), {
+                    'plugin.json', prefix + 'Versions/A/App',
+                    prefix + 'Versions/Current', prefix + 'App',
+                })
+                for name, target in [('Versions/Current', b'A'), ('App', b'Versions/Current/App')]:
+                    self.assertTrue(stat.S_ISLNK(zipped.getinfo(prefix + name).external_attr >> 16))
+                    self.assertEqual(zipped.read(prefix + name), target)
+            extracted = root / 'installed'
+            subprocess.run(['unzip', '-q', str(archive), '-d', str(extracted)], check=True)
+            installed = extracted / prefix
+            self.assertEqual(os.readlink(installed / 'Versions/Current'), 'A')
+            self.assertEqual(os.readlink(installed / 'App'), 'Versions/Current/App')
+            self.assertEqual((installed / 'App').read_bytes(), b'framework binary')
+            self.assertTrue((installed / 'App').stat().st_mode & 0o111)
 
 
 if __name__ == '__main__':
