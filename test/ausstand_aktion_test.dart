@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -32,7 +33,7 @@ void main() => fuerJedenOrt((art) {
       'art': 'journal',
       'zusammenfassung': 'Eintrag festhalten',
     });
-    expect(plugin.app.zustaende.last, {
+    await plugin.app.warteAufZustand({
       'zustand': 'problem',
       'text': 'Kontextbereich nicht erreichbar. 1 nicht gespeicherte Schreibvorgänge.',
     });
@@ -42,6 +43,47 @@ void main() => fuerJedenOrt((art) {
     await ziel.writeAsString('Vorher\n');
   }
 
+  test('tools and pending action return while state endpoint stalls', () async {
+    plugin.app.zustandSperre = Completer<void>();
+    try {
+      await plugin
+          .werkzeug('context_list', {})
+          .timeout(const Duration(seconds: 2));
+      await plugin
+          .werkzeug('context_write', {
+            'pfad': 'plan.md',
+            'inhalt': 'Plan',
+            'art': 'new_file',
+            'zusammenfassung': 'Plan speichern',
+          })
+          .timeout(const Duration(seconds: 2));
+      await plugin
+          .werkzeug('context_append', {
+            'pfad': 'journal/day.md',
+            'inhalt': 'Tag',
+            'art': 'journal',
+            'zusammenfassung': 'Tag speichern',
+          })
+          .timeout(const Duration(seconds: 2));
+      expect(
+        (await aktion().timeout(const Duration(seconds: 2)))['text'],
+        contains('Keine'),
+      );
+      await plugin.ausfallen();
+      await plugin
+          .werkzeug('context_start', {})
+          .timeout(const Duration(seconds: 2));
+      await plugin.app.warteAufZustand({
+        'zustand': 'problem',
+        'text': 'Kontextbereich nicht erreichbar.',
+      });
+      expect(plugin.app.zustaende.length, lessThanOrEqualTo(2));
+    } finally {
+      plugin.app.zustandSperre!.complete();
+      plugin.app.zustandSperre = null;
+    }
+  });
+
   test(
     'teacher appends chosen pending journal after mandatory confirmation',
     () async {
@@ -50,6 +92,10 @@ void main() => fuerJedenOrt((art) {
       plugin.app.auswahlAntworten.addAll([0, 0]);
       final r = await aktion();
       expect(r['text'], contains('verified'));
+      expect(
+        await Directory(p.join(ordner.path, 'ausstand')).list().toList(),
+        isEmpty,
+      );
       expect(
         plugin.app.auswahlen.first['eintraege'].toString(),
         contains('journal/day.md'),
@@ -100,7 +146,7 @@ void main() => fuerJedenOrt((art) {
         ),
         contains('nothing pending'),
       );
-      expect(plugin.app.zustaende.last, {'zustand': 'in_ordnung', 'text': ''});
+      await plugin.app.warteAufZustand({'zustand': 'in_ordnung', 'text': ''});
     },
   );
   for (final antwort in ['abgelehnt', 'abgebrochen']) {
@@ -153,17 +199,51 @@ void main() => fuerJedenOrt((art) {
   test('outage state contains only reachability and count and clears after recovery', () async {
     await plugin.ausfallen();
     await plugin.werkzeug('context_start', {});
-    expect(plugin.app.zustaende.last, {
+    await plugin.app.warteAufZustand({
       'zustand': 'problem',
       'text': 'Kontextbereich nicht erreichbar.',
     });
     await plugin.wiederherstellen();
     await plugin.werkzeug('context_start', {});
-    expect(plugin.app.zustaende.last, {'zustand': 'in_ordnung', 'text': ''});
+    await plugin.app.warteAufZustand({'zustand': 'in_ordnung', 'text': ''});
     final tools = (await plugin.anfragen('tools/list', {}))['tools'] as List;
     expect(tools.map((e) => e['name']), isNot(contains('context_ausstand')));
   });
   if (art == Ortsart.webdav) {
+    test(
+      'discard after failed readback preserves entry and append proof together',
+      () async {
+        await vorbereiten();
+        plugin.app.auswahlAntworten.addAll([0, 0]);
+        plugin.webdav!.vorSchreiben = (_) =>
+            plugin.webdav!.statusFuerLesen = 503;
+        expect((await aktion())['isError'], true);
+        final dateien = await Directory(p.join(ordner.path, 'ausstand'))
+            .list()
+            .toList();
+        expect(dateien, hasLength(2));
+        final vorher = {
+          for (final f in dateien)
+            p.basename(f.path): await File(f.path).readAsString(),
+        };
+        plugin.webdav!.vorSchreiben = null;
+        plugin.webdav!.statusFuerLesen = null;
+        plugin.app.auswahlAntworten.addAll([0, 1]);
+        expect((await aktion())['text'], contains('aufbewahrt'));
+        expect(
+          await Directory(p.join(ordner.path, 'ausstand')).list().toList(),
+          isEmpty,
+        );
+        final verworfen = await Directory(p.join(ordner.path, 'verworfen'))
+            .list()
+            .toList();
+        expect({
+          for (final f in verworfen)
+            p.basename(f.path): await File(f.path).readAsString(),
+        }, vorher);
+      },
+    );
+
     test('failed readback keeps pending and retry verifies without a second append', () async {
       await vorbereiten();
       plugin.app.auswahlAntworten.addAll([0, 0]);
@@ -181,6 +261,10 @@ void main() => fuerJedenOrt((art) {
       expect(
         (await aktion())['text'],
         contains('Bereits angehängt und verified'),
+      );
+      expect(
+        await Directory(p.join(ordner.path, 'ausstand')).list().toList(),
+        isEmpty,
       );
       expect(
         await File(p.join(plugin.root, 'journal/day.md')).readAsString(),

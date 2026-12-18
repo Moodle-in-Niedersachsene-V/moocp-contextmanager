@@ -146,6 +146,9 @@ class Ausstand {
   Future<void> entferne(Ausstehend vorgang) async {
     try {
       await vorgang.datei.delete();
+      // Erst der bestätigte Vorgang, dann sein Schutz gegen doppelte Anhänge.
+      final beleg = File('${vorgang.datei.path}.append');
+      if (await beleg.exists()) await beleg.delete();
     } on FileSystemException {
       throw KontextFehler(
         "The pending write ${vorgang.id} cannot be removed; it would be replayed "
@@ -160,12 +163,16 @@ class Ausstand {
     await ziel.create(recursive: true);
     await _rechte(ziel.path, '700');
     final datei = File(p.join(ziel.path, p.basename(vorgang.datei.path)));
-    if (await datei.exists()) {
+    final beleg = File('${vorgang.datei.path}.append');
+    final belegZiel = File('${datei.path}.append');
+    if (await datei.exists() || await belegZiel.exists()) {
       throw const KontextFehler(
         'Discard target already exists. Nothing changed.',
       );
     }
     await vorgang.datei.rename(datei.path);
+    // Der Text ist bereits aufbewahrt, bevor sein Anhangbeleg mitwandert.
+    if (await beleg.exists()) await beleg.rename(belegZiel.path);
   }
 
   /// Legt den Ordner an oder prüft ihn; auf POSIX nur für die Benutzerin.

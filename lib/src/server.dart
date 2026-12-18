@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:mcp_dart/mcp_dart.dart';
@@ -64,7 +65,7 @@ McpServer _mcpServer(
     adresse: () => _adresseDerApp(server),
     schluessel: schluessel,
   );
-  Future<void> meldeZustand() async {
+  Future<void> sendeZustand() async {
     try {
       var erreichbar = true;
       try {
@@ -81,9 +82,27 @@ McpServer _mcpServer(
     }
   }
 
-  server.server.oninitialized = () {
-    meldeZustand();
-  };
+  var meldungLaeuft = false;
+  var erneutMelden = false;
+  void meldeZustand() {
+    erneutMelden = true;
+    if (meldungLaeuft) return;
+    meldungLaeuft = true;
+    // Änderungen während einer Meldung werden anschließend neu erfasst; es
+    // läuft höchstens eine Zustandsanfrage, unabhängig von der Werkzeugzahl.
+    unawaited(() async {
+      try {
+        do {
+          erneutMelden = false;
+          await sendeZustand();
+        } while (erneutMelden);
+      } finally {
+        meldungLaeuft = false;
+      }
+    }());
+  }
+
+  server.server.oninitialized = meldeZustand;
   registriereWerkzeuge(
     server,
     zugang,
@@ -120,7 +139,7 @@ McpServer _mcpServer(
           );
         } finally {
           ausstandLaeuft = false;
-          await meldeZustand();
+          meldeZustand();
         }
       }
       if (request.params?['kennung'] != 'fenster') {
