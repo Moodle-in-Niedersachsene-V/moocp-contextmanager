@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Neu: Die Lehrkraft entscheidet in moocp über nicht gespeicherte Schreibvorgänge: an vorhandene Journale anhängen oder unter „verworfen“ aufbewahren. Die Plugin-Liste meldet einen nicht erreichbaren Kontextbereich und die Anzahl offener Schreibvorgänge.
+
 - Behoben: Bereits gespeicherte Anhänge werden auch ohne abschließenden Zeilenumbruch im Auftrag aus dem Ausstand entfernt, ohne sie doppelt anzuhängen.
 
 - Behoben: Bereits bytegleich gespeicherte Schreibvorgänge verschwinden bei der Wiederholung aus dem Ausstand, ohne erneut zu schreiben. Abweichende Dateien bleiben unverändert; für Journale wird kein Ersetzen mehr empfohlen.

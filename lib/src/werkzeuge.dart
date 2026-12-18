@@ -22,8 +22,11 @@ void registriereWerkzeuge(
   McpServer server,
   Ortszugang zugang,
   AppAnschluss app,
-  Ausstand ausstand,
-) {
+  Ausstand ausstand, {
+  required Future<void> Function() meldeZustand,
+}) {
+  Future<CallToolResult> ausfuehren(Future<String> Function() arbeit) =>
+      _ausfuehren(arbeit).whenComplete(meldeZustand);
   server.registerTool(
     'context_list',
     description:
@@ -45,7 +48,7 @@ void registriereWerkzeuge(
       openWorldHint: false,
     ),
     callback: (args, extra) async {
-      return _ausfuehren(() async {
+      return ausfuehren(() async {
         final pfad = _optionalerText(args, 'pfad') ?? '';
         final speicher = await zugang.oeffnen();
         final eintraege = await speicher.liste(pfad);
@@ -102,7 +105,7 @@ void registriereWerkzeuge(
       openWorldHint: false,
     ),
     callback: (args, extra) async {
-      return _ausfuehren(() async {
+      return ausfuehren(() async {
         final pfad = _text(args, 'pfad');
         final abschnitt = _optionalerText(args, 'abschnitt');
         final ganz = _optionalerBool(args, 'ganz') ?? false;
@@ -142,7 +145,7 @@ void registriereWerkzeuge(
       app: app,
       ausstand: ausstand,
       anhaengen: false,
-    ),
+    ).whenComplete(meldeZustand),
   );
 
   server.registerTool(
@@ -170,7 +173,7 @@ void registriereWerkzeuge(
       app: app,
       ausstand: ausstand,
       anhaengen: true,
-    ),
+    ).whenComplete(meldeZustand),
   );
 
   server.registerTool(
@@ -218,7 +221,7 @@ void registriereWerkzeuge(
       openWorldHint: false,
     ),
     callback: (args, extra) async {
-      return _ausfuehren(() async {
+      return ausfuehren(() async {
         final eintraege = _wegweiserEintraege(args);
         return verknuepfeWegweiser(
           zugang: zugang,
@@ -271,7 +274,7 @@ void registriereWerkzeuge(
       openWorldHint: false,
     ),
     callback: (args, extra) async {
-      return _ausfuehren(() async {
+      return ausfuehren(() async {
         return archiviere(
           zugang: zugang,
           app: app,
@@ -310,7 +313,7 @@ void registriereWerkzeuge(
       openWorldHint: false,
     ),
     callback: (args, extra) async {
-      return _ausfuehren(() async {
+      return ausfuehren(() async {
         final wiederholen = _optionalerBool(args, 'wiederholen') ?? false;
         return leseStart(
           zugang: zugang,

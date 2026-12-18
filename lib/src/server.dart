@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 
 import 'app.dart';
 import 'ausstand.dart';
+import 'ausstand_aktion.dart';
+import 'fehler.dart';
 import 'einstellungsfenster.dart';
 import 'ort.dart';
 import 'schluessel.dart';
@@ -62,16 +64,72 @@ McpServer _mcpServer(
     adresse: () => _adresseDerApp(server),
     schluessel: schluessel,
   );
-  registriereWerkzeuge(server, zugang, app, ausstand);
+  Future<void> meldeZustand() async {
+    try {
+      var erreichbar = true;
+      try {
+        await zugang.oeffnen();
+      } on KontextFehler {
+        erreichbar = false;
+      }
+      await app.zustand(
+        erreichbar: erreichbar,
+        offen: (await ausstand.liste()).length,
+      );
+    } on Object catch (f) {
+      stderr.writeln('context: state report failed: $f');
+    }
+  }
+
+  server.server.oninitialized = () {
+    meldeZustand();
+  };
+  registriereWerkzeuge(
+    server,
+    zugang,
+    app,
+    ausstand,
+    meldeZustand: meldeZustand,
+  );
+  var ausstandLaeuft = false;
   server.server.setRequestHandler<JsonRpcRequest>(
     'moocp/aktion',
     (request, extra) async {
+      if (request.params?['kennung'] == 'ausstand') {
+        if (ausstandLaeuft)
+          return const _AktionErgebnis(
+            isError: true,
+            text: 'Ausstand wird bereits bearbeitet. Nichts geändert.',
+          );
+        ausstandLaeuft = true;
+        try {
+          final token = extra.meta?['moocp/aufruf'];
+          return _AktionErgebnis(
+            text: await entscheideAusstand(
+              ausstand,
+              zugang,
+              app,
+              token is String ? token : null,
+            ),
+          );
+        } on Object catch (f) {
+          stderr.writeln('context: pending action: $f');
+          return const _AktionErgebnis(
+            isError: true,
+            text: 'Vorgang nicht abgeschlossen. Ausstand bleibt erhalten.',
+          );
+        } finally {
+          ausstandLaeuft = false;
+          await meldeZustand();
+        }
+      }
       if (request.params?['kennung'] != 'fenster') {
         return const _AktionErgebnis(isError: true);
       }
       final ergebnis = await fenster.oeffnen();
       final fehler = ergebnis.stand == FensterStand.nichtGestartet;
-      if (fehler) stderr.writeln('context: settings window: ${ergebnis.meldung}');
+      if (fehler)
+        stderr.writeln('context: settings window: ${ergebnis.meldung}');
       return _AktionErgebnis(isError: fehler);
     },
     (id, params, meta) => JsonRpcRequest(
@@ -106,12 +164,16 @@ Uri? _adresseDerApp(McpServer server) {
   return uri;
 }
 
-// Die Aktion bestätigt nur den Erfolg; Werte und Pfade gehören nie in die Antwort.
+// Die Fensteraktion liefert nur Erfolg; Ausstandstexte gehen nur an die Lehrkraft.
 class _AktionErgebnis implements BaseResultData {
-  const _AktionErgebnis({this.isError = false});
+  const _AktionErgebnis({this.isError = false, this.text});
+  final String? text;
   final bool isError;
   @override
   Map<String, dynamic>? get meta => null;
   @override
-  Map<String, dynamic> toJson() => {if (isError) 'isError': true};
+  Map<String, dynamic> toJson() => {
+    if (isError) 'isError': true,
+    if (text != null) 'text': text,
+  };
 }

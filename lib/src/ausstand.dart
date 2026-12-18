@@ -154,6 +154,20 @@ class Ausstand {
     }
   }
 
+  /// Bewahrt genau den gewählten Vorgang außerhalb des aktiven Ausstands auf.
+  Future<void> verwerfe(Ausstehend vorgang) async {
+    final ziel = Directory(p.join(ordner.parent.path, 'verworfen'));
+    await ziel.create(recursive: true);
+    await _rechte(ziel.path, '700');
+    final datei = File(p.join(ziel.path, p.basename(vorgang.datei.path)));
+    if (await datei.exists()) {
+      throw const KontextFehler(
+        'Discard target already exists. Nothing changed.',
+      );
+    }
+    await vorgang.datei.rename(datei.path);
+  }
+
   /// Legt den Ordner an oder prüft ihn; auf POSIX nur für die Benutzerin.
   Future<void> _ordnerBereit() async {
     if (!await ordner.exists()) {
@@ -318,7 +332,7 @@ Future<List<Wiederholung>> wiederholeAusstand({
               ? 'The journal target conflicts with the pending write. Kept as pending; '
                     'nothing was written or appended. Ask the teacher to resolve the '
                     'pending write in moocp.'
-              : '${f.meldung} Kept as pending; nothing was overwritten.',
+              : '${f.meldung} Kept as pending; nothing was overwritten. The teacher can decide about the pending write in moocp.',
         ),
       );
       continue;
@@ -409,7 +423,7 @@ Future<List<Wiederholung>> wiederholeAusstand({
               ? 'The journal target conflicts with the pending write. Kept as pending; '
                     'nothing was written or appended. Ask the teacher to resolve the '
                     'pending write in moocp.'
-              : '${f.meldung} Kept as pending; nothing was overwritten.',
+              : '${f.meldung} Kept as pending; nothing was overwritten. The teacher can decide about the pending write in moocp.',
         ),
       );
     } on KontextFehler catch (f) {
