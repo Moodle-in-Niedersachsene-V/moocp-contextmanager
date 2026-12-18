@@ -60,14 +60,14 @@ Die Dateien aus Coursepilot (`CONTEXT.md` als Index, `status.md`, `journal-*.md`
 Die Datei, die ein Sync-Client anlegt, wenn zwei Geräte dieselbe Datei gleichzeitig ändern (etwa `plan (Conflicted copy).md`). Das Plugin meldet sie mit dem Namen des Originals und ändert sie nicht.
 
 **Einstellungsfenster**:
-Das eigene Fenster (Programm `kontext_einstellungen` aus `fenster/`), in dem die Lehrkraft Ort und Passwort des Kontextbereichs einträgt und die Verbindung prüft. Es öffnet sich beim ersten Start ohne Einstellungen, einmal je Ausfall des Ortes über „Einstellungen öffnen“ in moocp sowie auf Wunsch der KI (Aktion `context_fenster`), die dabei keine Werte sieht.
+Das eigene Fenster (Programm `kontext_einstellungen` aus `fenster/`), in dem die Lehrkraft Ort und Passwort des Kontextbereichs einträgt und die Verbindung prüft. Es öffnet sich beim ersten Start ohne Einstellungen, einmal je Ausfall des Ortes, über „Einstellungen öffnen“ in moocp sowie auf Wunsch der KI (Aktion `context_fenster`), die dabei keine Werte sieht.
 Code: `Einstellungsfenster`
 _Vermeiden_: Konfigurationsdialog, Einstellungsmaske
 
 ## Wenn der Ort nicht antwortet
 
 **Ausstand**:
-Ein gültiger Schreibvorgang für den Kontextbereich, der am Ort gescheitert ist und samt Inhalt aufbewahrt wird, bis er nachgetragen ist. Er liegt im Datenordner des Plugins, nicht im Kontextbereich, und wird auf Anfrage mit `context_start` nachgetragen. Ein Ausstand ist kein zweiter Kontextbereich: gelesen wird daraus nie.
+Ein gültiger Schreibvorgang für den Kontextbereich, der am Ort gescheitert ist und samt Inhalt aufbewahrt wird, bis er nachgetragen ist. Er liegt im Datenordner des Plugins, nicht im Kontextbereich, und wird auf Anfrage mit `context_start` und `wiederholen` nachgetragen. Bytegleich vorhandene Neuanlagen gelten dabei als gespeichert; bei abweichendem Stand bleibt der Vorgang stehen. Über „Nicht gespeicherte Schreibvorgänge …“ in moocp kann nur die Lehrkraft ihn nach Bestätigung an ein vorhandenes Journal anhängen oder nach `verworfen/` im Datenordner verschieben. Dort bleibt sein Text erhalten und zählt nicht mehr als Ausstand. Ein Ausstand ist kein zweiter Kontextbereich: Die KI liest daraus keinen Ersatz für den Kontextbereich.
 _Vermeiden_: Zwischenspeicher, lokale Kopie, Offline-Modus, Warteschlange, Puffer
 
 **Kontextlücke**:
