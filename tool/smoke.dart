@@ -35,7 +35,7 @@ Future<void> main(List<String> argumente) async {
   final json =
       jsonDecode(beschreibung.readAsStringSync()) as Map<String, dynamic>;
   if (json['apiVersion'] != 3 || json['tools'] != true) {
-    _fehl('Plugin muss Schnittstelle 2 und Werkzeuge deklarieren');
+    _fehl('Plugin muss Schnittstelle 3 und Werkzeuge deklarieren');
   }
   final aktionen = (json['actions'] as List).cast<Map>();
   if (!aktionen.any(
