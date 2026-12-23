@@ -383,7 +383,7 @@ class PluginProzess {
         'capabilities': {
           'experimental': {
             'moocp': {
-              'schnittstelle': 2,
+              'schnittstelle': 3,
               'adresse': adresse ?? 'http://127.0.0.1:${appServer.port}',
             },
           },

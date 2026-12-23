@@ -1,15 +1,15 @@
 {
   "name": "Kontextbereich",
-  "kurzname": "context",
-  "version": "0.2.0",
-  "schnittstelle": 2,
-  "werkzeuge": true,
-  "aktionen": [{"kennung": "ausstand", "text": "Nicht gespeicherte Schreibvorgänge …"}, {"kennung": "fenster", "text": "Einstellungen öffnen", "fuerKi": true}],
-  "programm": "context.exe",
-  "herkunft": "Plugin „context“ aus dem Repository Moodle-in-Niedersachsene-V/moocp-contextmanager",
-  "updateQuellen": ["Moodle-in-Niedersachsene-V/moocp-contextmanager"],
-  "zusatzadressen": [],
+  "shortName": "context",
+  "version": "0.2.1",
+  "apiVersion": 3,
+  "tools": true,
+  "actions": [{"id": "ausstand", "text": "Nicht gespeicherte Schreibvorgänge …"}, {"id": "fenster", "text": "Einstellungen öffnen", "forAi": true}],
+  "program": "context.exe",
+  "publisher": "Plugin „context“ aus dem Repository Moodle-in-Niedersachsene-V/moocp-contextmanager",
+  "updateSources": ["Moodle-in-Niedersachsene-V/moocp-contextmanager"],
+  "additionalAddresses": [],
   "skills": ["context"],
-  "wahlSkills": {},
-  "entwicklungsPort": 47910
+  "optionalSkills": {},
+  "developmentPort": 47910
 }

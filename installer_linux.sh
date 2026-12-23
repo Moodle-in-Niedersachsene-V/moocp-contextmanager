@@ -21,11 +21,11 @@ if [[ "$(uname -s)" != Linux || "$(uname -m)" != x86_64 ]]; then
 fi
 
 wert() { sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" plugin.json | head -n 1; }
-KURZNAME="$(wert kurzname)"
+KURZNAME="$(wert shortName)"
 VERSION="$(wert version)"
 ANZEIGENAME="$(wert name)"
 if [[ ! "$KURZNAME" =~ ^[a-z][a-z0-9]{0,11}$ || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo 'plugin.json: kurzname oder version fehlt oder passt nicht.' >&2
+  echo 'plugin.json: shortName oder version fehlt oder passt nicht.' >&2
   exit 2
 fi
 if [[ -z "$ANZEIGENAME" || "$ANZEIGENAME" =~ [\<\>\&\"\|\\\'] ]]; then

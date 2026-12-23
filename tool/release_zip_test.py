@@ -19,8 +19,8 @@ class ReleaseZipTest(unittest.TestCase):
             plugin = root / 'plugin'
             plugin.mkdir()
             (plugin / 'plugin.json').write_text(json.dumps({
-                'kurzname': 'context', 'version': '0.1.1',
-                'programm': 'context.exe',
+                'shortName': 'context', 'version': '0.1.1',
+                'program': 'context.exe',
             }))
             (plugin / 'context.exe').write_bytes(b'compiled program')
             (plugin / 'context.exe').chmod(0o755)
@@ -59,7 +59,7 @@ class ReleaseZipTest(unittest.TestCase):
             framework = plugin / 'einstellungsfenster/kontext_einstellungen.app/Contents/Frameworks/App.framework'
             version = framework / 'Versions/A'
             version.mkdir(parents=True)
-            (plugin / 'plugin.json').write_text('{"kurzname":"context","version":"0.1.1"}')
+            (plugin / 'plugin.json').write_text('{"shortName":"context","version":"0.1.1"}')
             (version / 'App').write_bytes(b'framework binary')
             (version / 'App').chmod(0o755)
             (framework / 'Versions/Current').symlink_to('A', target_is_directory=True)

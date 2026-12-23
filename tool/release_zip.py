@@ -18,7 +18,7 @@ def main():
     args = parser.parse_args()
     manifest = json.loads((args.plugin / 'plugin.json').read_text(encoding='utf-8'))
     args.ziel.mkdir(parents=True, exist_ok=True)
-    archive = args.ziel / f"{manifest['kurzname']}_{args.system}_{manifest['version']}.zip"
+    archive = args.ziel / f"{manifest['shortName']}_{args.system}_{manifest['version']}.zip"
     # ZipInfo.from_file speichert die Unix-Rechte der gebauten Programme mit.
     # Verknüpfungen im macOS-Bündel bleiben Links, statt ihr Ziel zu kopieren.
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as zipped:

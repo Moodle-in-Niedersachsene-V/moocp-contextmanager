@@ -7,7 +7,7 @@
 #
 # 1. Einen zufälligen Schlüssel erzeugen und in MOOCP_PLUGIN_SCHLUESSEL legen,
 #    nie auf die Kommandozeile.
-# 2. Das Plugin auf dem Port aus entwicklungsPort in plugin.json starten, aus
+# 2. Das Plugin auf dem Port aus developmentPort in plugin.json starten, aus
 #    dem Quelltext mit `dart run`, mit --entwicklung.
 # 3. moocp mit --plugin-entwicklung <dieser Ordner> starten.
 set -euo pipefail
@@ -18,9 +18,9 @@ if [[ -z "$MOOCP" || ! -x "$MOOCP" ]]; then
   echo 'Bitte den Pfad zum Programm von moocp als ersten Parameter angeben.' >&2
   exit 2
 fi
-PORT="$(sed -n 's/.*"entwicklungsPort"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$ORDNER/plugin.json" | head -n 1)"
+PORT="$(sed -n 's/.*"developmentPort"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$ORDNER/plugin.json" | head -n 1)"
 if [[ -z "$PORT" ]]; then
-  echo 'plugin.json nennt keinen entwicklungsPort.' >&2
+  echo 'plugin.json nennt keinen developmentPort.' >&2
   exit 2
 fi
 

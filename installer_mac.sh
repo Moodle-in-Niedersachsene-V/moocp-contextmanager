@@ -39,11 +39,11 @@ done
 # moocp (Kleinbuchstaben und Ziffern, höchstens 12 Zeichen), Version aus drei
 # Zahlen, Name ohne Zeichen, die im XML oder sed stören.
 wert() { plutil -extract "$1" raw -o - plugin.json 2>/dev/null || true; }
-KURZNAME="$(wert kurzname)"
+KURZNAME="$(wert shortName)"
 VERSION="$(wert version)"
 ANZEIGENAME="$(wert name)"
 if [[ ! "$KURZNAME" =~ ^[a-z][a-z0-9]{0,11}$ || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo 'plugin.json: kurzname oder version fehlt oder passt nicht.' >&2
+  echo 'plugin.json: shortName oder version fehlt oder passt nicht.' >&2
   exit 2
 fi
 if [[ -z "$ANZEIGENAME" || "$ANZEIGENAME" =~ [\<\>\&\"\|\\] ]]; then

@@ -1,5 +1,5 @@
 ﻿# Baut das Plugin zu einem fertigen Plugin-Ordner unter Windows: übersetzt das
-# Programm mit `dart compile exe` unter dem Namen, den `programm` in plugin.json
+# Programm mit `dart compile exe` unter dem Namen, den `program` in plugin.json
 # nennt, baut das Einstellungsfenster (fenster\, Flutter, E8) und legt beides mit
 # plugin.json und skills\ in den Zielordner. Auf Linux und dem Mac tut bauen.sh
 # dasselbe.
@@ -27,9 +27,9 @@ $ErrorActionPreference = 'Stop'
 
 $ordner = $PSScriptRoot
 $beschreibung = Get-Content -LiteralPath (Join-Path $ordner 'plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$programm = [string]$beschreibung.programm
+$programm = [string]$beschreibung.program
 if (-not $programm) {
-    Write-Error 'plugin.json nennt kein programm.'
+    Write-Error 'plugin.json nennt kein program.'
 }
 if (Test-Path -LiteralPath $Ziel -PathType Leaf) {
     Write-Error "Der Zielordner ist eine Datei: $Ziel"

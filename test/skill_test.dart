@@ -58,13 +58,13 @@ void main() {
           jsonDecode(File('plugin.json').readAsStringSync()) as Map<String, dynamic>;
     });
 
-    test('plugin.json nennt Schnittstelle 2, Werkzeuge und die KI-Fensteraktion', () {
-      expect(beschreibung['schnittstelle'], 2);
-      expect(beschreibung['werkzeuge'], isTrue);
-      expect(beschreibung['aktionen'], contains(equals({
-        'kennung': 'fenster',
+    test('plugin.json nennt Schnittstelle 3, Werkzeuge und die KI-Fensteraktion', () {
+      expect(beschreibung['apiVersion'], 3);
+      expect(beschreibung['tools'], isTrue);
+      expect(beschreibung['actions'], contains(equals({
+        'id': 'fenster',
         'text': 'Einstellungen öffnen',
-        'fuerKi': true,
+        'forAi': true,
       })));
     });
 
@@ -115,11 +115,11 @@ void main() {
       expect(genannt, isNotEmpty);
       // moocp ergänzt KI-Werkzeuge aus den Aktionen des Manifests.
       final manifest = jsonDecode(File('plugin.json').readAsStringSync()) as Map;
-      final aktionen = (manifest['aktionen'] as List).cast<Map>();
+      final aktionen = (manifest['actions'] as List).cast<Map>();
       final verfuegbar = {
         ...werkzeuge,
         for (final a in aktionen)
-          if (a['fuerKi'] == true) 'context_${a['kennung']}',
+          if (a['forAi'] == true) 'context_${a['id']}',
       };
       expect(verfuegbar.containsAll(genannt), isTrue,
           reason: 'unbekannt: ${genannt.difference(verfuegbar)}');

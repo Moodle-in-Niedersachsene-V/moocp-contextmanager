@@ -64,9 +64,9 @@ jobs:
           werte="$(python3 - <<'PY'
           import json, re, sys
           m = json.load(open('plugin.json', encoding='utf-8'))
-          kurz, ver = m['kurzname'], m['version']
+          kurz, ver = m['shortName'], m['version']
           if not re.fullmatch(r'[a-z][a-z0-9]{0,11}', kurz) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', ver):
-              sys.exit('plugin.json: kurzname oder version passt nicht')
+              sys.exit('plugin.json: shortName oder version passt nicht')
           for datei in ('pubspec.yaml', 'fenster/pubspec.yaml'):
               m2 = re.search(r'^version:\s*(\S+)\s*$', open(datei, encoding='utf-8').read(), re.M)
               if not m2 or m2.group(1) != ver:

@@ -6,7 +6,7 @@ pflegt dafür Markdown-Dateien in einem lokalen Ordner oder auf einem WebDAV-Ser
 
 ## Quickstart
 
-1. Ein moocp mit **Plugin-Schnittstelle Version 2** installieren und einmal starten.
+1. Ein moocp mit **Plugin-Schnittstelle Version 3** (ab 0.16.0) installieren und einmal starten.
 2. Das passende ZIP aus den [Releases](https://github.com/Moodle-in-Niedersachsene-V/moocp-contextmanager/releases)
    in moocp über „Plugin aus Datei installieren“ auswählen und dem Plugin zustimmen.
    Alternativ den Installer des eigenen Systems verwenden.
@@ -15,11 +15,9 @@ pflegt dafür Markdown-Dateien in einem lokalen Ordner oder auf einem WebDAV-Ser
 4. „Speichern“ und die KI bitten: „Beginne mit meinem Kontextbereich und lege
    mit mir einen Plan für eine Unterrichtseinheit an.“
 
-Diese README beschreibt den Stand für **0.2.0**. Die Veröffentlichung setzt ein
-moocp-Release mit Plugin-Schnittstelle Version 2 voraus; daraus folgt keine
-Verfügbarkeit von 0.2.0 oder eine bestimmte moocp-Versionsnummer. Vor dem Download
-in den Release-Hinweisen prüfen, ob diese Voraussetzung erfüllt ist. moocp mit
-Schnittstelle Version 1 kann dieses Plugin nicht starten.
+Diese README beschreibt den Stand für **0.2.1**. Er braucht moocp ab 0.16.0
+(Plugin-Schnittstelle Version 3); ältere Versionen starten dieses Plugin nicht.
+Mit moocp 0.15 bleibt es bei Plugin 0.2.0.
 
 ## Vorstellung
 
@@ -140,10 +138,9 @@ Ordnung beschreibt das [Layout des Skills](skills/context/references/layout.md).
 
 ### Installation
 
-Voraussetzung ist **Plugin-Schnittstelle Version 2 in moocp**; die
+Voraussetzung ist **Plugin-Schnittstelle Version 3 in moocp** (ab 0.16.0); die
 [Schnittstellenbeschreibung](https://github.com/Moodle-in-Niedersachsene-V/moocp/blob/main/docs/plugins/schnittstelle-v2.md)
-beschreibt diese Anforderung. Die moocp-Versionsnummer des dafür nötigen Releases
-wird hier nicht vorweggenommen. Fertige Pakete benötigen weder Dart noch Flutter
+beschreibt diese Anforderung. Fertige Pakete benötigen weder Dart noch Flutter
 und werden für den angemeldeten Benutzer ohne Administratorrechte installiert.
 moocp muss zuvor einmal gestartet worden sein.
 
@@ -162,11 +159,11 @@ Bei Installation aus Datei oder per Installer fragt moocp nach der Zustimmung
 zum neuen Pluginstand. Die Installer für Windows und macOS sind nicht signiert;
 die Hinweise dazu stehen unten.
 
-**Umstieg von 0.1.1:** 0.2.0 muss einmal von Hand über ZIP oder Installer
-installiert werden. 0.1.1 nennt keine Update-Quelle und findet dieses Update
-nicht selbst. Erst danach kann moocp weitere Versionen aus der im Plugin
-genannten Update-Quelle anbieten. Einstellungen, Passwort, Kontextbereich und
-Ausstand bleiben beim Umstieg erhalten; eine erneute Einrichtung ist nicht nötig.
+**Umstieg von 0.2.0 oder älter:** Zuerst moocp auf 0.16.0 bringen, dann 0.2.1
+einmal von Hand über ZIP oder Installer installieren; moocp liest die
+Beschreibungsdatei der alten Version nicht mehr und findet das Update deshalb
+nicht selbst. Einstellungen, Passwort, Kontextbereich und Ausstand bleiben
+erhalten; eine erneute Einrichtung ist nicht nötig.
 
 moocp richtet den mitgelieferten Skill `context` bei den KI-Werkzeugen ein,
 sobald dem Plugin zugestimmt wurde. Der Skill liegt unter `skills/context/` im
@@ -493,7 +490,7 @@ laden.
 
 Begriffe stehen im [Glossar](GLOSSARY.md), Entscheidungen mit ihren Gründen in
 [docs/adr/](docs/adr/). Maßgeblich für die Anbindung ist moocps
-[Plugin-Schnittstelle Version 2](https://github.com/Moodle-in-Niedersachsene-V/moocp/blob/main/docs/plugins/schnittstelle-v2.md);
+[Plugin-Schnittstelle Version 3](https://github.com/Moodle-in-Niedersachsene-V/moocp/blob/main/docs/plugins/schnittstelle-v2.md);
 für den Wechsel hilft der
 [Umbau-Leitfaden](https://github.com/Moodle-in-Niedersachsene-V/moocp/blob/main/docs/plugins/umbau-v1-v2.md).
 
@@ -548,5 +545,4 @@ Veröffentlichung. [tool/smoke.sh](tool/smoke.sh) und
 Die ZIP-Erzeugung übernimmt [tool/release_zip.py](tool/release_zip.py).
 PRs und manuelle Prüfläufe veröffentlichen kein Release. Eine Veröffentlichung
 erfordert passende Versionsangaben und einen Tag auf der gebauten Revision;
-für 0.2.0 zusätzlich ein bereits veröffentlichtes moocp mit Schnittstelle
-Version 2 und den ausdrücklichen Auftrag der Maintainer.
+außerdem den ausdrücklichen Auftrag der Maintainer.

@@ -34,19 +34,19 @@ Future<void> main(List<String> argumente) async {
   if (!beschreibung.existsSync()) _fehl('plugin.json fehlt in $ordner');
   final json =
       jsonDecode(beschreibung.readAsStringSync()) as Map<String, dynamic>;
-  if (json['schnittstelle'] != 2 || json['werkzeuge'] != true) {
+  if (json['apiVersion'] != 3 || json['tools'] != true) {
     _fehl('Plugin muss Schnittstelle 2 und Werkzeuge deklarieren');
   }
-  final aktionen = (json['aktionen'] as List).cast<Map>();
+  final aktionen = (json['actions'] as List).cast<Map>();
   if (!aktionen.any(
     (a) =>
-        a['kennung'] == 'fenster' &&
-        a['fuerKi'] == true &&
+        a['id'] == 'fenster' &&
+        a['forAi'] == true &&
         a['text'] == 'Einstellungen öffnen',
   )) {
     _fehl('Einstellungsaktion fehlt');
   }
-  final programm = json['programm'] as String;
+  final programm = json['program'] as String;
   final skills = (json['skills'] as List).cast<String>();
   final fenster = Platform.isMacOS
       ? p.join(
@@ -267,7 +267,7 @@ class _Mcp {
       'protocolVersion': '2025-06-18',
       'capabilities': {
         'experimental': {
-          'moocp': {'schnittstelle': 2, 'adresse': 'http://127.0.0.1:1'},
+          'moocp': {'schnittstelle': 3, 'adresse': 'http://127.0.0.1:1'},
         },
       },
       'clientInfo': {'name': 'smoke', 'version': '1.0.0'},
