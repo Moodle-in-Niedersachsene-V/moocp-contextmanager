@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Geändert: Das Plugin nutzt moocps Plugin-Schnittstelle 3 (englische Feldnamen in `plugin.json`) und braucht moocp ab 0.16.0. Mit moocp 0.15 bleibt es bei 0.2.0. Die neue Version muss einmal von Hand über ZIP oder Installer installiert werden.
+
 ## 0.2.0
 
 - Behoben: Die Zustandswarnung in moocp verschwindet nach Wiederherstellung des Kontextbereichs und Erledigung aller offenen Schreibvorgänge.

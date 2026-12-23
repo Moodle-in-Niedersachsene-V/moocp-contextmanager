@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Baut das Plugin zu einem fertigen Plugin-Ordner: übersetzt das Programm mit
-# `dart compile exe` unter dem Namen, den `programm` in plugin.json nennt, baut
+# `dart compile exe` unter dem Namen, den `program` in plugin.json nennt, baut
 # das Einstellungsfenster (fenster/, Flutter, E8) und legt beides mit plugin.json
 # und skills/ in den Zielordner, unter Linux und macOS (Windows: bauen.ps1).
 #
@@ -33,10 +33,10 @@ case "$SYSTEM" in
     ;;
 esac
 
-# Ohne jq: der Text hinter "programm" in plugin.json.
-PROGRAMM="$(sed -n 's/.*"programm"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ORDNER/plugin.json" | head -n 1)"
+# Ohne jq: der Text hinter "program" in plugin.json.
+PROGRAMM="$(sed -n 's/.*"program"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ORDNER/plugin.json" | head -n 1)"
 if [[ -z "$PROGRAMM" ]]; then
-  echo 'plugin.json nennt kein programm.' >&2
+  echo 'plugin.json nennt kein program.' >&2
   exit 2
 fi
 if [[ -e "$ZIEL" && ! -d "$ZIEL" ]]; then
