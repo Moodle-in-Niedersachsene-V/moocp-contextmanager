@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Behoben: Der Skill verlangt bei jedem Wegweiser-Aufruf einschließlich Wiederholungen den bekannten Projektordner als `ordner`, mit Argumentprüfung und vollständigem Beispiel. Der Ordnerdialog wird nur auf ausdrücklichen Wunsch verwendet.
+
 ## 0.2.1
 
 - Geändert: Das Plugin nutzt moocps Plugin-Schnittstelle 3 (englische Feldnamen in `plugin.json`) und braucht moocp ab 0.16.0. Mit moocp 0.15 bleibt es bei 0.2.0. Die neue Version muss einmal von Hand über ZIP oder Installer installiert werden.
