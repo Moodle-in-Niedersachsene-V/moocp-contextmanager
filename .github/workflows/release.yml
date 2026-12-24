@@ -1,18 +1,18 @@
-# Baut und prüft Installer und Zips auf ihren Systemen und veröffentlicht sie
-# gemeinsam aus einem geprüften Entwurf (ADR 0013, README).
+# Baut und prüft die .moocp-Archive auf ihren Systemen und veröffentlicht sie
+# gemeinsam aus einem geprüften Entwurf (ADR 0012, README).
 #
 # - push (Versionstag): baut die getaggte Revision auf Linux x64, Windows x64
-#   und macOS arm64 und lädt Installer und Zips samt Prüfsummen in einen Entwurf,
-#   aber nur, wenn alle drei Systeme bestanden haben und Tag und plugin.json
-#   dieselbe Version nennen.
+#   und macOS arm64 und lädt Archive, Prüfsummen und plugin.json in einen
+#   Entwurf, aber nur, wenn alle drei Systeme bestanden haben und Tag und
+#   plugin.json dieselbe Version nennen.
 # - workflow_dispatch: baut eine gewählte Revision (Zweig, Tag oder Commit) und
-#   legt die Installer als Artefakte des Laufs ab, ohne etwas zu veröffentlichen.
+#   legt die Archive als Artefakte des Laufs ab, ohne etwas zu veröffentlichen.
 # - pull_request: baut und prüft, ohne etwas zu veröffentlichen. Schreibrechte
 #   gibt es dort nie; für Forks sind sie ohnehin gesperrt.
 #
 # Das Schreibrecht auf den Inhalt hat nur der Job „publish“, und der läuft nur bei
 # einem Versionstag im Repository selbst.
-name: Installer bauen und veröffentlichen
+name: Plugin-Archive bauen und veröffentlichen
 run-name: >-
   ${{ github.event_name == 'push' && format('Release {0}', github.ref_name)
   || github.event_name == 'workflow_dispatch' && format('Bau von {0}', inputs.ref)
@@ -34,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: installer-${{ github.event_name }}-${{ github.event.pull_request.number || inputs.ref || github.ref_name }}
+  group: release-${{ github.event_name }}-${{ github.event.pull_request.number || inputs.ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -104,17 +104,14 @@ jobs:
       matrix:
         include:
           - plattform: linux-x64
-            zip_system: linux_x64
+            system: linux_x64
             runner: ubuntu-24.04
-            datei: ${{ needs.prepare.outputs.kurzname }}_linux_x64_${{ needs.prepare.outputs.version }}.tar.gz
           - plattform: windows-x64
-            zip_system: windows_x64
+            system: windows_x64
             runner: windows-2022
-            datei: ${{ needs.prepare.outputs.kurzname }}_setup_${{ needs.prepare.outputs.version }}.exe
           - plattform: macos-arm64
-            zip_system: macos_arm64
+            system: macos_arm64
             runner: macos-26
-            datei: ${{ needs.prepare.outputs.kurzname }}_setup_${{ needs.prepare.outputs.version }}.pkg
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -140,10 +137,10 @@ jobs:
 
       # unzip braucht flutter-action zum Auspacken des SDK; nicht jedes
       # Windows-Image bringt es mit.
-      - name: NSIS und unzip (Windows)
+      - name: unzip (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: choco install nsis unzip -y --no-progress
+        run: choco install unzip -y --no-progress
 
       # Flutter 3.50.0 bringt Dart 3.14 mit; beide Pakete verlangen Dart ^3.13.2
       # und Flutter >=3.50.0 (pubspec.yaml, fenster/pubspec.yaml).
@@ -163,8 +160,8 @@ jobs:
           dart analyze --fatal-infos
           (cd fenster && flutter analyze --no-fatal-infos)
 
-      - name: ZIP-Vertrag
-        run: python3 -m unittest tool/release_zip_test.py
+      - name: Archiv-Vertrag
+        run: python3 -m unittest tool/release_archive_test.py
 
       - name: Tests (Linux, macOS)
         if: runner.os != 'Windows'
@@ -203,45 +200,30 @@ jobs:
             dart test test/schluesselbund_system_test.dart
           '
 
-      - name: Installer bauen (Linux)
-        if: runner.os == 'Linux'
-        run: bash installer_linux.sh
+      - name: Plugin bauen (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: bash bauen.sh build/context
 
-      - name: Installer bauen (macOS)
-        if: runner.os == 'macOS'
-        run: bash installer_mac.sh
-
-      - name: Installer bauen (Windows)
+      - name: Plugin bauen (Windows)
         if: runner.os == 'Windows'
-        shell: cmd
-        run: call create_installer.bat
-
-      - name: Name des Installers prüfen
-        env:
-          DATEI: ${{ matrix.datei }}
-        run: |
-          test -f "installer/$DATEI" || { echo "Der Installer installer/$DATEI fehlt. Gefunden:" >&2; ls installer >&2; exit 1; }
+        shell: pwsh
+        run: ./bauen.ps1 -Ziel build/context
 
       - name: Prüfprogramm übersetzen
         run: dart compile exe tool/smoke.dart -o "build/smoke${{ runner.os == 'Windows' && '.exe' || '' }}"
 
-      - name: Installieren und prüfen (Nutzersicht, ohne Dart im Plugin)
+      # Geprüft wird der entpackte Ordner, wie moocp ihn bei der Lehrkraft anlegt:
+      # ohne Dart im Plugin, das Programm ist übersetzt.
+      - name: Archiv packen und entpackt prüfen
         env:
-          DATEI: ${{ matrix.datei }}
-        run: |
-          export SMOKE="$PWD/build/smoke${{ runner.os == 'Windows' && '.exe' || '' }}"
-          bash tool/smoke.sh "installer/$DATEI"
-
-      - name: ZIP packen und entpackt prüfen
-        env:
-          ZIP_SYSTEM: ${{ matrix.zip_system }}
+          SYSTEM: ${{ matrix.system }}
           KURZNAME: ${{ needs.prepare.outputs.kurzname }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          python3 tool/release_zip.py "build/$KURZNAME" "$ZIP_SYSTEM" dist
-          ziel="$PWD/build/zip-smoke"
+          python3 tool/release_archive.py build/context "$SYSTEM" dist
+          ziel="$PWD/build/archiv-smoke"
           mkdir -p "$ziel"
-          unzip -q "dist/${KURZNAME}_${ZIP_SYSTEM}_${VERSION}.zip" -d "$ziel"
+          unzip -q "dist/${KURZNAME}_${SYSTEM}_${VERSION}.moocp" -d "$ziel"
           test -f "$ziel/plugin.json"
           if [[ "$RUNNER_OS" == Linux ]]; then
             test -x "$ziel/context.exe"
@@ -259,37 +241,29 @@ jobs:
       - name: Debian 13 ohne SDK (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 15
-        env:
-          DATEI: ${{ matrix.datei }}
         run: |
-          rm -rf build/debian && mkdir -p build/debian
-          tar -xzf "installer/$DATEI" -C build/debian
           timeout 600 docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD/build:/build:ro" debian:13 bash -euxc '
             apt-get update
             apt-get install -y --no-install-recommends libgtk-3-0t64 libsecret-1-0 \
               libsecret-tools libstdc++6 libegl1 libgles2 libgl1-mesa-dri xvfb xauth
-            cd /build/debian/*/plugin
+            cd /build/archiv-smoke
             find . -type f \( -name "*.so" -o -name "*.exe" -o -name kontext_einstellungen \) -exec ldd {} \; > /tmp/ldd.txt
             ! grep -q "not found" /tmp/ldd.txt
             test -z "$(command -v dart)$(command -v flutter)"
             timeout 180 xvfb-run -a /build/smoke "$PWD"
           '
 
-      - name: Prüfsumme
-        env:
-          DATEI: ${{ matrix.datei }}
-        run: |
-          mkdir -p dist
-          cp "installer/$DATEI" "dist/$DATEI"
-          cd dist
-          if command -v sha256sum >/dev/null; then sha256sum "$DATEI" > "$DATEI.sha256"; else shasum -a 256 "$DATEI" > "$DATEI.sha256"; fi
-          cat "$DATEI.sha256"
+      # moocp und der Marketplace lesen plugin.json auch einzeln aus dem Release;
+      # sie kommt einmal, aus dem Linux-Bau derselben Revision.
+      - name: Einzelne plugin.json (Linux)
+        if: runner.os == 'Linux'
+        run: cp build/context/plugin.json dist/plugin.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # Die Revision steht im Namen: Ein Lauf mit anderer Revision kann nie
           # als Teil dieses Releases gelten.
-          name: installer-${{ matrix.plattform }}-${{ needs.prepare.outputs.sha }}
+          name: archiv-${{ matrix.plattform }}-${{ needs.prepare.outputs.sha }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
@@ -311,27 +285,21 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: installer-*-${{ needs.prepare.outputs.sha }}
+          pattern: archiv-*-${{ needs.prepare.outputs.sha }}
           merge-multiple: true
           path: dist
 
-      - name: Alle zwölf Dateien da, unverändert, und Tag unverändert
+      - name: Alle sieben Dateien da, unverändert, und Tag unverändert
         run: |
           set -euo pipefail
-          erwartet=(
-            "${KURZNAME}_linux_x64_${VERSION}.tar.gz"
-            "${KURZNAME}_setup_${VERSION}.exe"
-            "${KURZNAME}_setup_${VERSION}.pkg"
-            "${KURZNAME}_linux_x64_${VERSION}.zip"
-            "${KURZNAME}_windows_x64_${VERSION}.zip"
-            "${KURZNAME}_macos_arm64_${VERSION}.zip"
-          )
-          for datei in "${erwartet[@]}"; do
+          for system in linux_x64 windows_x64 macos_arm64; do
+            datei="${KURZNAME}_${system}_${VERSION}.moocp"
             for name in "$datei" "$datei.sha256"; do
               test -f "dist/$name" || { echo "Es fehlt $name; nichts wird veröffentlicht." >&2; exit 1; }
             done
           done
-          test "$(ls dist | wc -l)" -eq 12 || { echo 'Unerwartete Dateien in dist:' >&2; ls dist >&2; exit 1; }
+          test -f dist/plugin.json || { echo 'Es fehlt plugin.json; nichts wird veröffentlicht.' >&2; exit 1; }
+          test "$(ls dist | wc -l)" -eq 7 || { echo 'Unerwartete Dateien in dist:' >&2; ls dist >&2; exit 1; }
           (cd dist && sha256sum -c ./*.sha256)
           # Der Tag zeigt noch auf die Revision, aus der gebaut wurde.
           aktuell="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
@@ -350,7 +318,7 @@ jobs:
           fi
           gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets > release.json
-          test "$(jq '.assets | length' release.json)" -eq 12
+          test "$(jq '.assets | length' release.json)" -eq 7
           # Gegenprobe: Jede Datei im Release hat die Prüfsumme der gebauten.
           for datei in dist/*; do
             lokal="sha256:$(sha256sum "$datei" | cut -d' ' -f1)"

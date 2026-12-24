@@ -1,0 +1,21 @@
+# E12 Release-Bau für alle Systeme
+
+Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ergänzt [E4](0004-schluesselbund-und-verbindung.md), [E8](0008-einstellungsfenster.md) und [E11](0011-einstellungsfenster-auf-dem-mac.md) um Windows und Linux; keine Ausnahme zu A1 bis A7. Format und Namen der Archive legt moocp fest (`docs/plugins/`, E46).
+
+## Entscheidung
+
+**Ein Release, drei Archive.** Ein Versionstag baut die getaggte Revision auf Linux x64, Windows x64 und macOS arm64, jeweils auf einem Runner dieses Systems (kein Cross-Build, keine Abhängigkeit von einem Arbeitsrechner), und hängt `<kurzname>_<system>_<arch>_<Version>.moocp` samt `.sha256` sowie einmal `plugin.json` an dasselbe Release. Andere Prozessoren sind nicht vorgesehen: `dart compile exe` übersetzt nur für den eigenen.
+
+**Keine eigenen Installer.** moocp installiert aus dem Marketplace oder über „Plugin aus Datei installieren“, beide Male aus demselben Archiv, und unterstützt eigene Setup-Programme nicht mehr.
+
+**Eine Revision, kein Mischen.** Ein Job legt eine SHA fest, jeder Bau checkt genau diese aus, und der Artefaktname trägt sie. Beim Release müssen Tag, `version` in `plugin.json` und die Versionen beider `pubspec.yaml` übereinstimmen, und der Tag muss auf die gebaute Revision zeigen; vor dem Hochladen wird das noch einmal gegen den Tag geprüft. Erst wenn alle drei Systeme bestanden haben und genau die sieben erwarteten Dateien vorliegen, legt der Workflow einen unveröffentlichten Entwurf an oder vervollständigt einen bestehenden. Nach dem Hochladen werden Dateimenge und Prüfsumme jeder Datei gegen die gebauten geprüft; erst dann wird der Entwurf veröffentlicht. Ein abgebrochener Upload bleibt unveröffentlicht, ein bereits veröffentlichtes Release wird nicht geändert. Ein manueller Lauf (`workflow_dispatch`, wählbare Revision) und eine Pull Request bauen und prüfen dasselbe, veröffentlichen aber nie.
+
+**Schreibrecht nur zum Veröffentlichen.** `contents: write` hat allein der Veröffentlichungsjob, und der läuft nur bei einem Versionstag im eigenen Repository. Pull Requests von Forks laufen mit lesendem Token. Die Aktionen sind auf Commits festgelegt, Flutter ist auf 3.50.0 (Dart 3.14) festgelegt, das beide Pakete erfüllen; Abhängigkeiten werden mit `--enforce-lockfile` aufgelöst.
+
+**Prüfung auf jedem System.** Analyse, Tests und Bau laufen auf dem System des Archivs. Unter Windows laufen die Tests, die das System selbst ansprechen; das Testgerüst benutzt sh-Skripte und bleibt Linux und macOS. Danach wird das Archiv entpackt und der Ordner mit `tool/smoke.dart` geprüft (Inhalt, Skill-Erkennung, Start wie durch moocp, Lesen im lokalen Kontextbereich, Einstellungsfenster öffnet und bleibt offen), einschließlich der Unix-Ausführungsrechte. Unter Linux läuft der Ordner zusätzlich auf einem sauberen Debian 13 mit nur den Laufzeitpaketen, ohne Dart und Flutter.
+
+**Windows.** Das Fenster ist ein Flutter-Windows-Bau (`fenster/windows/`), `bauen.ps1` legt es als `einstellungsfenster\kontext_einstellungen.exe` in den Plugin-Ordner. Die Einstellungen liegen in `%APPDATA%\moocp-contextmanager`. Das Passwort liegt in der Anmeldeinformationsverwaltung (`CredReadW`/`CredWriteW` über `dart:ffi`, als allgemeiner Eintrag `moocp-contextmanager:<Konto>`, UTF-16, lokal je Rechner): Es geht nur im Speicher an das System, nie über Kommandozeile, Datei oder Protokoll, und es gibt keinen Ersatz über eine Datei (ergänzt E4). Ein Rest des Fensters aus einem früheren Lauf wird über PowerShell (`Win32_Process`) als unser Fenster erkannt. SIGTERM gibt es unter Windows nicht; dort endet das Plugin mit der Standardeingabe wie von moocp gestartet.
+
+## Verworfen
+
+Mit Docker oder QEMU für andere Systeme bauen: Es beweist nichts über das echte System. Signieren und notarisieren: Es braucht Entwicklerkonten, die das Projekt nicht hat. Eigene Installer neben den Archiven: moocp unterstützt sie nicht, und sie wären ein zweiter Weg mit eigenen Regeln und Prüfungen. Passwort über `cmdkey` oder PowerShell speichern: Das Passwort stünde in einer Kommandozeile oder einer Skriptdatei. Das Release als Entwurf vorbereiten und die Dateien von Hand anhängen: Dafür gäbe es keine Zusicherung, dass alle drei aus derselben Revision stammen.

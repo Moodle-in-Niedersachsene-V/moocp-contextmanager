@@ -12,8 +12,8 @@ import unittest
 import zipfile
 
 
-class ReleaseZipTest(unittest.TestCase):
-    def test_zip_installs_from_its_root_and_retains_executable_payload(self):
+class ReleaseArchiveTest(unittest.TestCase):
+    def test_archive_installs_from_its_root_and_retains_executable_payload(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             plugin = root / 'plugin'
@@ -32,10 +32,10 @@ class ReleaseZipTest(unittest.TestCase):
             skill.mkdir(parents=True)
             (skill / 'SKILL.md').write_text('Context skill')
             subprocess.run([
-                sys.executable, str(Path(__file__).with_name('release_zip.py')),
+                sys.executable, str(Path(__file__).with_name('release_archive.py')),
                 str(plugin), 'linux_x64', str(root / 'dist'),
             ], check=True)
-            archive = root / 'dist' / 'context_linux_x64_0.1.1.zip'
+            archive = root / 'dist' / 'context_linux_x64_0.1.1.moocp'
             with zipfile.ZipFile(archive) as zipped:
                 self.assertEqual(set(zipped.namelist()), {
                     'plugin.json', 'context.exe',
@@ -48,7 +48,7 @@ class ReleaseZipTest(unittest.TestCase):
                     executables.append('einstellungsfenster/kontext_einstellungen')
                 for name in executables:
                     self.assertTrue(stat.S_IMODE(zipped.getinfo(name).external_attr >> 16) & 0o111)
-            self.assertEqual(archive.with_suffix('.zip.sha256').read_text(),
+            self.assertEqual(archive.with_name(archive.name + '.sha256').read_text(),
                              f'{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n')
 
     @unittest.skipIf(os.name == 'nt', 'Framework links are built on macOS')
@@ -65,10 +65,10 @@ class ReleaseZipTest(unittest.TestCase):
             (framework / 'Versions/Current').symlink_to('A', target_is_directory=True)
             (framework / 'App').symlink_to('Versions/Current/App')
             subprocess.run([
-                sys.executable, str(Path(__file__).with_name('release_zip.py')),
+                sys.executable, str(Path(__file__).with_name('release_archive.py')),
                 str(plugin), 'macos_arm64', str(root / 'dist'),
             ], check=True)
-            archive = root / 'dist/context_macos_arm64_0.1.1.zip'
+            archive = root / 'dist/context_macos_arm64_0.1.1.moocp'
             prefix = 'einstellungsfenster/kontext_einstellungen.app/Contents/Frameworks/App.framework/'
             with zipfile.ZipFile(archive) as zipped:
                 self.assertEqual(set(zipped.namelist()), {

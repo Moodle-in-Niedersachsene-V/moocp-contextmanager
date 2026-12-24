@@ -1,7 +1,8 @@
 {
   "name": "Kontextbereich",
   "shortName": "context",
-  "version": "0.2.1",
+  "version": "0.2.2",
+  "description": "Kontextbereich für die KI: Pläne, Entscheidungen, Gewohnheiten und Fachbegriffe als Markdown-Dateien in einem lokalen Ordner oder auf einem WebDAV-Server.",
   "apiVersion": 3,
   "tools": true,
   "actions": [{"id": "ausstand", "text": "Nicht gespeicherte Schreibvorgänge …"}, {"id": "fenster", "text": "Einstellungen öffnen", "forAi": true}],

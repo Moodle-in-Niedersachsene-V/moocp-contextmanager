@@ -7,15 +7,14 @@ pflegt dafür Markdown-Dateien in einem lokalen Ordner oder auf einem WebDAV-Ser
 ## Quickstart
 
 1. Ein moocp mit **Plugin-Schnittstelle Version 3** (ab 0.16.0) installieren und einmal starten.
-2. Das passende ZIP aus den [Releases](https://github.com/Moodle-in-Niedersachsene-V/moocp-contextmanager/releases)
+2. Die `.moocp`-Datei des eigenen Systems aus den [Releases](https://github.com/Moodle-in-Niedersachsene-V/moocp-contextmanager/releases)
    in moocp über „Plugin aus Datei installieren“ auswählen und dem Plugin zustimmen.
-   Alternativ den Installer des eigenen Systems verwenden.
 3. Unter „Plugins“ beim Kontextbereich „Einstellungen öffnen“ wählen, einen
    vorhandenen Ordner oder WebDAV-Zugang einrichten und „Verbindung prüfen“ wählen.
 4. „Speichern“ und die KI bitten: „Beginne mit meinem Kontextbereich und lege
    mit mir einen Plan für eine Unterrichtseinheit an.“
 
-Diese README beschreibt den Stand für **0.2.1**. Er braucht moocp ab 0.16.0
+Diese README beschreibt den Stand für **0.2.2**. Er braucht moocp ab 0.16.0
 (Plugin-Schnittstelle Version 3); ältere Versionen starten dieses Plugin nicht.
 Mit moocp 0.15 bleibt es bei Plugin 0.2.0.
 
@@ -140,106 +139,47 @@ Ordnung beschreibt das [Layout des Skills](skills/context/references/layout.md).
 
 Voraussetzung ist **Plugin-Schnittstelle Version 3 in moocp** (ab 0.16.0); die
 [Schnittstellenbeschreibung](https://github.com/Moodle-in-Niedersachsene-V/moocp/blob/main/docs/plugins/schnittstelle-v2.md)
-beschreibt diese Anforderung. Fertige Pakete benötigen weder Dart noch Flutter
-und werden für den angemeldeten Benutzer ohne Administratorrechte installiert.
-moocp muss zuvor einmal gestartet worden sein.
+beschreibt diese Anforderung. Die Pakete benötigen weder Dart noch Flutter und
+keine Administratorrechte.
 
-| System | Installer | ZIP für moocp |
-| --- | --- | --- |
-| Windows 10/11, x64 | `context_setup_<Version>.exe` | `context_windows_x64_<Version>.zip` |
-| macOS, Apple Silicon (arm64) | `context_setup_<Version>.pkg` | `context_macos_arm64_<Version>.zip` |
-| Linux, x64 (Debian 13 und ähnliche) | `context_linux_x64_<Version>.tar.gz` | `context_linux_x64_<Version>.zip` |
+| System | Datei |
+| --- | --- |
+| Windows 10/11, x64 | `context_windows_x64_<Version>.moocp` |
+| macOS, Apple Silicon (arm64) | `context_macos_arm64_<Version>.moocp` |
+| Linux, x64 (Debian 13 und ähnliche) | `context_linux_x64_<Version>.moocp` |
 
-Die Pakete eines veröffentlichten Releases stehen unter
+Die Dateien eines veröffentlichten Releases stehen unter
 [Releases](https://github.com/Moodle-in-Niedersachsene-V/moocp-contextmanager/releases),
-jeweils mit einer `.sha256`-Prüfsumme. Für die ZIP-Installation in moocp
-„Plugin aus Datei installieren“ wählen und das ZIP des eigenen Systems auswählen;
-es muss nicht von Hand entpackt werden. Der Installer ist der alternative Weg.
-Bei Installation aus Datei oder per Installer fragt moocp nach der Zustimmung
-zum neuen Pluginstand. Die Installer für Windows und macOS sind nicht signiert;
-die Hinweise dazu stehen unten.
+jeweils mit einer `.sha256`-Prüfsumme. In moocp unter „Plugins“ „Plugin aus Datei
+installieren“ wählen und die Datei des eigenen Systems auswählen; sie muss nicht
+von Hand entpackt werden. Danach fragt moocp nach der Zustimmung.
 
-**Umstieg von 0.2.0 oder älter:** Zuerst moocp auf 0.16.0 bringen, dann 0.2.1
-einmal von Hand über ZIP oder Installer installieren; moocp liest die
-Beschreibungsdatei der alten Version nicht mehr und findet das Update deshalb
-nicht selbst. Einstellungen, Passwort, Kontextbereich und Ausstand bleiben
-erhalten; eine erneute Einrichtung ist nicht nötig.
+**Umstieg von 0.2.0 oder älter:** Zuerst moocp auf 0.16.0 bringen, dann die
+`.moocp`-Datei einmal von Hand installieren; moocp liest die Beschreibungsdatei
+der alten Version nicht mehr und findet das Update deshalb nicht selbst.
+Einstellungen, Passwort, Kontextbereich und Ausstand bleiben erhalten; eine
+erneute Einrichtung ist nicht nötig.
 
 moocp richtet den mitgelieferten Skill `context` bei den KI-Werkzeugen ein,
 sobald dem Plugin zugestimmt wurde. Der Skill liegt unter `skills/context/` im
 Plugin-Ordner. Auf dem Mac liegt das Einstellungsfenster direkt als App-Bündel
-im Plugin-Ordner; es wird vor dem Öffnen nicht mehr ausgepackt.
+im Plugin-Ordner.
 
-### Installation unter Windows
-
-`context_setup_<Version>.exe` doppelklicken. Windows warnt beim ersten Mal
-(„Der Computer wurde durch Windows geschützt“): „Weitere Informationen“, dann
-„Trotzdem ausführen“. Der Installer legt das Plugin in
-`%APPDATA%\moocp\plugins\context` und bricht mit einem Hinweis ab, wenn moocp
-fehlt oder das Plugin noch läuft; dann moocp schließen und noch einmal starten.
-Er beendet nie ein Programm. Entfernen: unter „Installierte Apps“ den Eintrag
-„moocp-Plugin Kontextbereich“ deinstallieren. Die Einstellungen liegen in
-`%APPDATA%\moocp-contextmanager`, das Passwort in der Anmeldeinformationsverwaltung
-von Windows (Eintrag `moocp-contextmanager:<Benutzer>@<Adresse>`); wer alles
-entfernen will, löscht auch diese.
-
-Nach einem Update oder einer Installation aus ZIP ersetzt moocp den gesamten
-Plugin-Ordner. War das Plugin zuvor per EXE installiert, fehlt dadurch dessen
-`uninstall.exe`, der Eintrag unter „Installierte Apps“ bleibt aber stehen.
-Das Plugin kann diesen Austausch vor seinem nächsten Start nicht bereinigen;
-auch eine Entfernung in moocp startet das Plugin nicht. Die Lücke ist bei
-[moocp gemeldet](https://github.com/Moodle-in-Niedersachsene-V/moocp/issues/101#issuecomment-7826723986).
-Zum sauberen Deinstallieren moocp schließen, den EXE-Installer derselben Version
-aus dem Release erneut ausführen und danach „moocp-Plugin Kontextbereich“ unter
-„Installierte Apps“ deinstallieren. Einstellungen und Passwort bleiben dabei
-wie oben beschrieben erhalten. Eine reine ZIP-Installation legt keinen solchen
-Windows-Eintrag an.
-
-### Installation unter Linux
-
-Das Archiv entpacken und das Skript darin starten, als normaler Benutzer:
-
-```
-tar -xzf context_linux_x64_<Version>.tar.gz
-bash context_linux_x64_<Version>/installieren.sh
-```
-
-Das Skript legt das Plugin in `~/.config/moocp/plugins/context` (bzw.
-`$XDG_CONFIG_HOME/moocp/plugins/context`), lehnt root ab, bricht mit einem
-Hinweis ab, wenn moocp fehlt oder das Plugin noch läuft (dann moocp schließen),
-und beendet nie einen Prozess. Mit `--entfernen` entfernt es das Plugin wieder.
-Einstellungen und Passwort bleiben.
-
-Laufzeitabhängigkeiten (Debian 13): `libgtk-3-0t64` und `libsecret-1-0` für das
-Einstellungsfenster, `libsecret-tools` (liefert `secret-tool`) und ein
+**Linux, Laufzeitpakete (Debian 13):** `libgtk-3-0t64` und `libsecret-1-0` für
+das Einstellungsfenster, `libsecret-tools` (liefert `secret-tool`) und ein
 Schlüsselbund wie GNOME Keyring oder KeePassXC für das Passwort eines
 WebDAV-Servers. Ein lokaler Ordner braucht den Schlüsselbund nicht. Eine
 grafische Sitzung (X11 oder Wayland) braucht das Fenster.
 
-### Installation auf dem Mac
+**Entfernen:** in moocp unter „Plugins“ deinstallieren. Einstellungen, Passwort
+und Kontextbereich bleiben; wo sie liegen, steht im
+[Abschnitt für Administration und Datenschutz](#administration-und-datenschutz).
 
-Auf dem Mac gibt es den Installer `context_setup_<Version>.pkg`. Er braucht
-einen Mac mit Apple Silicon (M1 oder neuer) und ein moocp, das schon einmal
-gestartet wurde; sonst bricht er mit einem Hinweis ab. Er installiert nur für den
-angemeldeten Benutzer und fragt nicht nach einem Administratorpasswort. moocp
-darf dabei offen bleiben; die Zustimmung fragt moocp beim nächsten Start.
-
-Der Installer ist nicht von Apple signiert. Beim ersten Doppelklick meldet macOS
-deshalb, dass es ihn nicht überprüfen kann, und bietet nur „Fertig“ oder „In den
-Papierkorb“ an. Dann „Fertig“ wählen, die Systemeinstellungen öffnen,
-„Datenschutz & Sicherheit“, ganz unten bei der Meldung zu
-`context_setup_<Version>.pkg` „Dennoch öffnen“ wählen und mit dem Passwort oder
-Touch ID bestätigen. Danach läuft der Installer normal durch; Plugin und
-Einstellungsfenster starten ohne weitere Warnung.
-
-Eine neue Version wird genauso installiert; sie ersetzt den Plugin-Ordner ganz,
-die Einstellungen im Datenordner bleiben. Deinstalliert wird, indem man den
-Ordner `~/Library/Application Support/moocp/plugins/context` löscht (im Finder mit
-„Gehe zu“ › „Gehe zum Ordner …“). Die Skills bietet moocp beim nächsten Start im
-Dialog „KI-Werkzeuge einrichten“ zum Entfernen an. Einstellungen liegen in
-`~/Library/Application Support/moocp-contextmanager`, das Passwort im
-Schlüsselbund unter `moocp-contextmanager`; wer alles entfernen will, löscht auch
-diese.
+**Rest eines früheren Windows-Installers:** War das Plugin bis 0.2.1 per EXE
+installiert, kann unter „Installierte Apps“ der Eintrag „moocp-Plugin
+Kontextbereich“ stehen bleiben. Zum Aufräumen moocp schließen,
+`context_setup_0.2.1.exe` aus dem Release 0.2.1 ausführen, den Eintrag
+deinstallieren und danach die aktuelle `.moocp`-Datei neu installieren.
 
 ### Einstellungen
 
@@ -501,20 +441,17 @@ Unter Linux und macOS:
 ```bash
 bash bauen.sh                         # fertiger Ordner build/context
 bash entwickeln.sh "$MOOCP_PROGRAMM"   # Variable: ausführbares moocp-Programm
-bash installer_linux.sh               # Linux x64: Installationsarchiv
-bash installer_mac.sh                 # macOS arm64: PKG
+python3 tool/release_archive.py build/context linux_x64 dist   # .moocp samt Prüfsumme
 ```
 
 Unter Windows:
 
 ```powershell
 .\bauen.ps1
-.\create_installer.bat
 ```
 
-`bauen.ps1` legt wie `bauen.sh` den fertigen Ordner unter `build/context` ab;
-der Windows-Installer benötigt zusätzlich NSIS. Die Installer entstehen unter
-`installer/`. `entwickeln.sh` verbindet das aus Quelltext gestartete Plugin
+`bauen.ps1` legt wie `bauen.sh` den fertigen Ordner unter `build/context` ab.
+`entwickeln.sh` verbindet das aus Quelltext gestartete Plugin
 mit moocp über `--plugin-entwicklung`; vorheriges Bauen stellt das Fenster
 bereit. Das Skript ist für Linux und macOS vorgesehen.
 
@@ -538,11 +475,11 @@ verwenden Ersatzobjekte und benötigen keine produktiven Zugangsdaten.
 
 ### Release-Bau
 
-Der [Release-Workflow](.github/workflows/release.yml) baut Installer und ZIPs
-nativ für die drei Systeme aus derselben Revision und prüft sie vor der
-Veröffentlichung. [tool/smoke.sh](tool/smoke.sh) und
-[tool/smoke.dart](tool/smoke.dart) prüfen installierte bzw. entpackte Pakete.
-Die ZIP-Erzeugung übernimmt [tool/release_zip.py](tool/release_zip.py).
-PRs und manuelle Prüfläufe veröffentlichen kein Release. Eine Veröffentlichung
-erfordert passende Versionsangaben und einen Tag auf der gebauten Revision;
-außerdem den ausdrücklichen Auftrag der Maintainer.
+Der [Release-Workflow](.github/workflows/release.yml) baut die `.moocp`-Archive
+nativ für die drei Systeme aus derselben Revision, prüft sie entpackt mit
+[tool/smoke.dart](tool/smoke.dart) und veröffentlicht sie mit ihren Prüfsummen
+und einer einzelnen `plugin.json`. Gepackt wird mit
+[tool/release_archive.py](tool/release_archive.py). PRs und manuelle Prüfläufe
+veröffentlichen kein Release. Eine Veröffentlichung erfordert passende
+Versionsangaben und einen Tag auf der gebauten Revision; außerdem den
+ausdrücklichen Auftrag der Maintainer.

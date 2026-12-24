@@ -1,10 +1,10 @@
 # E13 Plugin-Schnittstelle Version 3
 
-Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ändert [E8](0008-einstellungsfenster.md), [E11](0011-einstellungsfenster-auf-dem-mac.md) und [E12](0012-installer-und-release-bau.md) dort, wo diese ADR es sagt. Die Schnittstelle selbst beschreiben E42 und `docs/plugins/` von moocp.
+Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). Ändert [E8](0008-einstellungsfenster.md), [E11](0011-einstellungsfenster-auf-dem-mac.md) und [E12](0012-release-bau.md) dort, wo diese ADR es sagt. Die Schnittstelle selbst beschreiben E42 und `docs/plugins/` von moocp.
 
 ## Entscheidung
 
-**Nur Version 3.** `plugin.json` nennt `"apiVersion": 3` und `"tools": true`, alle Feldnamen englisch. Ein Bau für mehrere Versionen ist nicht möglich: moocp startet nur Plugins seiner eigenen Schnittstellenversion. Die Release-Hinweise nennen die nötige moocp-Version, denn ein Installer läuft auch unter einem älteren moocp durch, dessen Plugin dann nicht startet.
+**Nur Version 3.** `plugin.json` nennt `"apiVersion": 3` und `"tools": true`, alle Feldnamen englisch. Ein Bau für mehrere Versionen ist nicht möglich: moocp startet nur Plugins seiner eigenen Schnittstellenversion. Die Release-Hinweise nennen die nötige moocp-Version, denn unter einem älteren moocp startet das Plugin nicht.
 
 **Das Einstellungsfenster ist die Aktion `fenster`** mit `forAi: true` und dem Text „Einstellungen öffnen“. Das Werkzeug `context_settings` entfällt; die KI öffnet das Fenster mit `context_fenster`, die Lehrkraft mit dem Hauptknopf in moocp. Der KI antwortet moocp mit einem festen Satz, das Plugin nur noch mit Erfolg oder `isError`; der Grund eines Fehlschlags geht in die Fehlerausgabe. Das Öffnen von selbst (keine Einstellungen, einmal je Ausfall, E8) bleibt.
 
@@ -22,10 +22,10 @@ Status: gilt. Die Regeln dazu stehen im Index der [CLAUDE.md](../../CLAUDE.md). 
 
 **Keine Plugin-Sitzung.** Das Plugin liest und schreibt nichts in Moodle.
 
-**Zip je System zusätzlich zu den Installern.** Ein Release trägt `context_linux_x64_<Version>.zip`, `context_windows_x64_<Version>.zip` und `context_macos_arm64_<Version>.zip` mit `plugin.json` an der Wurzel und `.zip.sha256`, dazu weiter die drei Installer aus E12. Die Update-Suche von moocp findet nur die Zips; die Installer bleiben der bekannte Weg für die erste Installation. `updateSources` nennt dieses Repository. Jedes Zip wird im Workflow entpackt und mit `tool/smoke.dart` geprüft wie ein installierter Ordner. Alle zwölf Dateien werden vor der Veröffentlichung im Entwurf geprüft (E12). Unter Windows kann ein ZIP-Austausch den NSIS-Uninstaller entfernen, während dessen Eintrag unter „Installierte Apps“ bestehen bleibt. Eine zuverlässige Bereinigung gehört in moocp, weil das Plugin beim Austausch oder Entfernen nicht zwingend gestartet wird; die README nennt den Weg zur Deinstallation.
+**Ein Archiv je System.** Ein Release trägt `context_<system>_<arch>_<Version>.moocp` (innen ein Zip mit `plugin.json` an der Wurzel) samt `.sha256` und zusätzlich `plugin.json` einzeln (E12). `updateSources` nennt dieses Repository. Jedes Archiv wird im Workflow entpackt und mit `tool/smoke.dart` geprüft.
 
 **Auf dem Mac liegt das Fenster als Bündel im Plugin-Ordner.** Die Schnittstelle erlaubt relative Verknüpfungen, die im Ordner bleiben; der in E11 genannte Grund für `einstellungsfenster.zip` entfällt. `kontext_einstellungen.app` liegt in `einstellungsfenster/`, das Auspacken vor jedem Start und `fensterarchiv.dart` entfallen. Ein früher ausgepackter Stand im Datenordner wird nicht mehr gestartet. Alles übrige aus E11 gilt.
 
 ## Verworfen
 
-`context_settings` neben der Aktion behalten: zwei Werkzeuge für dasselbe. Installer abschaffen und nur Zips liefern: erst sinnvoll, wenn „Plugin aus Datei installieren“ sich bei Lehrkräften bewährt hat oder es den Katalog gibt. Ein Ausstand, den Verwerfen endgültig löscht: Ein Fehlklick kostete einen Journaleintrag.
+`context_settings` neben der Aktion behalten: zwei Werkzeuge für dasselbe. Ein Ausstand, den Verwerfen endgültig löscht: Ein Fehlklick kostete einen Journaleintrag.

@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
 
+- Neu: Jedes Release bringt das Plugin als `.moocp`-Datei je System, für „Plugin aus Datei installieren“ und den Marketplace von moocp.
+- Geändert: Eigene Installer (`.exe`, `.pkg`, `.tar.gz`) gibt es nicht mehr, weil moocp sie nicht mehr unterstützt. Einstellungen, Passwort und Kontextbereich bleiben erhalten.
 - Behoben: Der Skill verlangt bei jedem Wegweiser-Aufruf einschließlich Wiederholungen den bekannten Projektordner als `ordner`, mit Argumentprüfung und vollständigem Beispiel. Der Ordnerdialog wird nur auf ausdrücklichen Wunsch verwendet.
 
 ## 0.2.1
