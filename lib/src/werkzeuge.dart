@@ -180,8 +180,8 @@ void registriereWerkzeuge(
     'context_link',
     description:
         'Writes the signpost file CONTEXT-LINK.md into a folder of the teacher\'s material. '
-        'Pass "ordner" (absolute path of your project folder, the folder you work in) to write it there; '
-        'without "ordner" the teacher picks the folder in moocp\'s folder dialog. The plugin writes on the '
+        'Always pass "ordner" with the absolute material/project folder path when it is known, including on retries. The chat working directory is NOT inherited. '
+        'Omit "ordner" only when the teacher explicitly requests the folder picker; otherwise resolve the project folder first (see skill). The plugin writes on the '
         'machine where it runs: if the answer says the folder does not exist there, write the file yourself '
         '(see the skill). Each entry names '
         'a place inside the context area (relative path, must exist; a trailing slash for a folder) '
@@ -191,7 +191,7 @@ void registriereWerkzeuge(
     inputSchema: JsonSchema.object(
       properties: {
         'ordner': JsonSchema.string(
-          description: 'Optional absolute path of the folder for CONTEXT-LINK.md, normally your project folder, valid on the machine where the plugin runs. Omit it to let the teacher pick the folder.',
+          description: 'Absolute local material/project folder for CONTEXT-LINK.md. Always supply it when the folder is known; the chat working directory is not inherited. Spaces stay within this one string. Omit only for a folder picker explicitly requested by the teacher. This is not the relative target inside the context area.',
         ),
         'eintraege': JsonSchema.array(
           minItems: 1,

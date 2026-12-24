@@ -59,7 +59,7 @@ McpServer _mcpServer(
   Future<void> Function() beenden,
 ) {
   final server = McpServer(
-    const Implementation(name: 'context', version: '0.2.1'),
+    const Implementation(name: 'context', version: '0.2.2'),
   );
   final app = AppAnschluss(
     adresse: () => _adresseDerApp(server),

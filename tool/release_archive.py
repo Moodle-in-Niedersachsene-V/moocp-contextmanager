@@ -1,4 +1,4 @@
-"""Packt einen fertig gebauten Plugin-Ordner samt Prüfsumme für moocp."""
+"""Packt einen fertig gebauten Plugin-Ordner als .moocp (innen ein Zip) samt Prüfsumme."""
 
 import argparse
 import hashlib
@@ -18,7 +18,7 @@ def main():
     args = parser.parse_args()
     manifest = json.loads((args.plugin / 'plugin.json').read_text(encoding='utf-8'))
     args.ziel.mkdir(parents=True, exist_ok=True)
-    archive = args.ziel / f"{manifest['shortName']}_{args.system}_{manifest['version']}.zip"
+    archive = args.ziel / f"{manifest['shortName']}_{args.system}_{manifest['version']}.moocp"
     # ZipInfo.from_file speichert die Unix-Rechte der gebauten Programme mit.
     # Verknüpfungen im macOS-Bündel bleiben Links, statt ihr Ziel zu kopieren.
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as zipped:
@@ -43,7 +43,7 @@ def main():
     with archive.open('rb') as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             digest.update(chunk)
-    with archive.with_suffix('.zip.sha256').open('w', encoding='utf-8', newline='\n') as checksum:
+    with archive.with_name(f'{archive.name}.sha256').open('w', encoding='utf-8', newline='\n') as checksum:
         checksum.write(f'{digest.hexdigest()}  {archive.name}\n')
     print(archive)
 

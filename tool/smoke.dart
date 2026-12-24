@@ -1,12 +1,12 @@
-// Prüft einen installierten Plugin-Ordner auf einem Rechner ohne Dart-Quelltext:
+// Prüft einen aus dem Archiv entpackten Plugin-Ordner auf einem Rechner ohne Dart-Quelltext:
 // den Inhalt (Programm, Fenster, plugin.json, Skill), den Start des Plugins wie
 // moocp ihn macht (Port, Schlüssel), das Lesen im lokalen Kontextbereich und das
 // Öffnen des mitgelieferten Einstellungsfensters. Läuft im Workflow nach dem
-// Installieren auf jedem System.
+// Entpacken auf jedem System.
 //
 //   dart run tool/smoke.dart <Plugin-Ordner>
 //
-// Der Plugin-Ordner ist der installierte, nicht der Bauordner; das Skript
+// Der Plugin-Ordner ist der entpackte, nicht der Bauordner; das Skript
 // schreibt nichts hinein. Einstellungen und der Kontextbereich liegen in einem
 // Temp-Ordner, der danach verschwindet.
 import 'dart:async';

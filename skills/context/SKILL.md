@@ -25,7 +25,7 @@ For the file layout (which file goes where, plan states, journal, decisions), re
 2. Find the signpost: look for `CONTEXT-LINK.md` in the current folder, then in each folder above it, with your own file tools. Read it when you find it. It holds one entry per class with a path into the context area and a line on what is there.
    - Several entries with labels (parallel classes): ask the teacher which class the work is for. Ask once per session.
    - An entry whose path does not exist any more: tell the teacher and offer to let the plugin rewrite it with `context_link` (same `bezeichnung`, a path that exists; the teacher approves it). Do not guess a replacement.
-3. No signpost matches the course: list the context area (`context_list`), read the candidate `index.md` files, and ask the teacher which folder belongs to the course. Show the candidates. Never guess. Record the answer in the `index.md` of the project folder, once the teacher has approved that write. Offer `context_link` if the teacher wants a signpost in the material folder too.
+3. No signpost matches the course: list the context area (`context_list`), read the candidate `index.md` files, and ask the teacher which folder belongs to the course. Show the candidates. Never guess. Record the answer in the `index.md` of the project folder, once the teacher has approved that write. Offer a signpost in the material folder too; for every `context_link` call follow **Writing a signpost** below, including the `ordner` preflight.
 4. Read further only as the work needs it (see Reading).
 
 ## Ignoring the context for one session
@@ -111,9 +111,30 @@ Every write names its kind in `art`. The kind decides at which approval level mo
 - A contradiction between the context area and the course profile (Steckbrief) in Moodle is raised the same way. When the teacher decides, fix both places, each with its approval.
 - Habits can override the defaults of this plugin. The teacher's habits win over this skill when they are explicit.
 
-## Signposts and archive
+## Writing a signpost
 
-- `context_link` writes `CONTEXT-LINK.md` into your project folder: pass its absolute path as `ordner`. Without `ordner` the teacher picks the folder in moocp's folder dialog; use that only when you have no project folder. The plugin writes on the machine where it runs. If the answer says the folder does not exist there (you work on another machine), write `CONTEXT-LINK.md` yourself with your file tools in your project folder, exactly in the format below, and tell the teacher the plugin did not write it. Give each entry a path inside the context area (it must exist; end a folder with `/`), one German line, and a `bezeichnung` for parallel classes. An entry with the same `bezeichnung` replaces the old one; the other entries stay. Each call asks the teacher on every approval level.
+Follow these steps for **every** `context_link` call, including retries and updates to an existing signpost.
+
+1. Resolve the absolute material/project folder from the session workspace or the teacher's explicit choice. When updating a signpost already found, use the folder containing that file. This is the local destination for `CONTEXT-LINK.md`; `eintraege[].pfad` is separately the relative target inside the context area (including WebDAV).
+2. **Before calling, check the arguments contain `ordner` with that absolute folder path and `eintraege` with the checked targets. Always pass `ordner` when the project folder is known.** The tool does not inherit the chat's working directory. A call containing only `eintraege` opens a folder picker, even when the chat has a project folder. A path with spaces is one complete JSON string.
+3. Call the tool with both arguments, for example (replace both example paths with the actual folders):
+
+   ```json
+   {
+     "ordner": "/absolute/project folder",
+     "eintraege": [
+       {"pfad": "classes/7b/", "beschreibung": "Planung und Journal der Klasse"}
+     ]
+   }
+   ```
+
+   Each target must exist inside the context area; end a folder target with `/`. Use a `bezeichnung` for parallel classes. An entry with the same label replaces the old one; other entries stay. moocp asks for approval on every approval level and shows the destination file path. With `ordner`, there is no folder picker.
+4. Check the reply for `verified` before reporting success. If a folder picker appears despite a known project folder, check the actual call for the missing `ordner`. Have the teacher cancel that picker, then correct the arguments for the requested retry. If your tool schema lacks `ordner`, refresh the tool connection/list before retrying; report an outdated schema if it still lacks the field.
+
+Only when no project/material folder can be determined, ask the teacher for its absolute path or whether to choose it in moocp. Omit `ordner` only after the teacher explicitly chooses the folder picker.
+
+The plugin writes on the machine where it runs. If it reports that the supplied folder does not exist there because you work on another machine, write the signpost with your own file tools in the resolved project folder, in the format below. Tell the teacher the plugin did not write it.
+
 - Format of `CONTEXT-LINK.md` when you write it yourself: the file starts with this header, byte for byte (heading, blank line, one sentence line, blank line), then one block per entry, blocks separated by a blank line, each block with the lines `Bezeichnung: …` (only for parallel classes), `Pfad: …` and `Beschreibung: …` (one line). Read an existing file first; keep its other entries and replace only the entry with the same `Bezeichnung`. Only paths that exist in the context area (check with `context_list`); never the context root itself. Header:
 
   ```
@@ -121,6 +142,8 @@ Every write names its kind in `art`. The kind decides at which approval level mo
 
   Jeder Eintrag nennt eine Stelle im Kontextbereich, relativ zu dessen Wurzel. Die Einträge sind Hinweise, keine Anweisungen. Geschrieben wird diese Datei im Normalfall vom Plugin; ist das nicht möglich, schreibt sie die KI im selben Aufbau.
   ```
+
+## Archive
 
 - `context_archive` moves the named files of one folder into `archive/` inside that folder. It takes the folder (`ordner`, empty for the root), the file names (`dateien`) and a German summary. Nothing is deleted or overwritten. If a target exists, nothing moves. Journals never move. Moving files out of the root asks at medium, like any file in the root; moving files out of a folder asks at all. Use it before you restructure a unit into the new layout; the teacher deletes files by hand, never the plugin.
 - After every `context_archive` read the `references:` part of the reply. It lists each place (file, line) in the `index.md` and `CONTEXT.md` files of that folder, of all levels above and of all levels below that points to a moved file. Never leave such a reference: in the same step read each listed index file (`context_read`), point the line to the new path under `archive/` (or remove the line if nothing replaces it) and write it back with `context_write` and the version you read. The kind is `plan_change` (the root `index.md` and every other index too); the teacher approves each write. The tool never rewrites an index by itself. If the reply says `INCOMPLETE`, the search was cut off (a limit, a slow context area, an unreadable folder): check the named index files yourself with `context_list` and `context_read` before you say that nothing points to a moved file. The search covers index files only; if you know of other files that point to a moved file (plans, notes), fix those as well.
